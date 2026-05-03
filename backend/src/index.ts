@@ -1,0 +1,40 @@
+const express = require("express");
+import { Request, Response } from "express";
+require("dotenv").config();
+const cookieParser = require("cookie-parser");
+const cors = require("cors");
+import globalErrorHandler from "./utils/globarErrorHandler";
+
+const path = require("path");
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+app.use(cors({ origin: true, credentials: true, exposedHeaders: ["Content-Disposition"] }));
+app.use(express.json({ limit: "500kb" }));
+app.use(express.urlencoded({ extended: true, limit: "500kb" }));
+app.use(express.static(path.join(__dirname, "../public")));
+app.use(cookieParser());
+
+// Routes
+app.use("/api/v1/users", require("./routes/users.routes"));
+app.use("/api/v1/reports", require("./routes/report.routes"));
+app.use("/api/v1/pdf", require("./routes/pdf.routes"));
+
+// Asset Download Route
+app.get("/api/v1/assets/download-exe", (req: Request, res: Response) => {
+    const filePath = path.join(__dirname, "../public/assets/SRTECPMSAgent_Setup.exe");
+    res.download(filePath, "SRTECPMSAgent_Setup.exe", (err) => {
+        if (err) {
+            console.error("File download error:", err);
+            if (!res.headersSent) {
+                res.status(500).send("Error downloading file");
+            }
+        }
+    });
+});
+
+app.use(globalErrorHandler);
+
+app.listen(PORT, () => {
+    console.log(`Server running at http://localhost:${PORT}`);
+});

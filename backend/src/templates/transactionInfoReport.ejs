@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Transaction Info Report</title>
+    <style>
+        @page {
+            size: A4 landscape;
+            margin: 10mm;
+        }
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 10px;
+            margin: 0;
+            padding: 0;
+            color: #000;
+        }
+        .header-section {
+            text-align: center;
+            margin-bottom: 5px;
+        }
+        .agency-name {
+            color: #008000;
+            font-size: 16px;
+            font-weight: bold;
+            text-decoration: underline;
+            margin: 0;
+            padding: 0;
+        }
+        .agency-details {
+            font-size: 10px;
+            margin: 2px 0;
+        }
+        .report-title {
+            background-color: #e0e0e0;
+            text-align: center;
+            font-weight: bold;
+            padding: 4px;
+            border: 1px solid #000;
+            margin-bottom: 5px;
+            font-size: 11px;
+        }
+        .filters-table {
+            width: 100%;
+            font-size: 9px;
+            margin-bottom: 10px;
+            border-collapse: collapse;
+        }
+        .filters-table td {
+            padding: 2px 5px;
+            vertical-align: top;
+        }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 9px;
+        }
+        .data-table th, .data-table td {
+            border: 1px solid #000;
+            padding: 3px;
+            text-align: center;
+        }
+        .data-table thead {
+            display: table-header-group;
+        }
+        .data-table th {
+            background-color: #e0e0e0;
+            font-weight: bold;
+            vertical-align: middle;
+        }
+        .amount-col {
+            text-align: right !important;
+        }
+        .footer-row {
+            background-color: #e0e0e0;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <% 
+        const showCol = (key) => !visibleCols || visibleCols.includes(key);
+        
+        let totalCols = 0;
+        const colList = ['SrNo', 'Transaction_ID', 'Vehicle_TYPE', 'Vehicle_No', 'Mobile_No', 'Transporter_Name', 'Remarks', 'Entry_Gate_DTM', 'Entry_Gate_Name', 'Exit_Gate_DTM', 'Exit_Gate_Name', 'Total_Amount'];
+        colList.forEach(k => { if(showCol(k)) totalCols++; });
+
+        let totalLabelColspan = 0;
+        const labelCols = ['SrNo', 'Transaction_ID', 'Vehicle_TYPE', 'Vehicle_No', 'Mobile_No', 'Transporter_Name', 'Remarks', 'Entry_Gate_DTM', 'Entry_Gate_Name', 'Exit_Gate_DTM', 'Exit_Gate_Name'];
+        labelCols.forEach(k => { if(showCol(k)) totalLabelColspan++; });
+    %>
+
+    <div class="header-section">
+        <h1 class="agency-name"><%= agency.Agency_Name || 'SAI SULPHONET PVT LTD' %></h1>
+        <div class="agency-details"><%= agency.Agency_Address || 'Kolkata' %></div>
+        <div class="agency-details">Phone : <%= agency.Agency_Phone_No || '' %>, Fax : <%= agency.Agency_Fax || '' %>,</div>
+        <div class="agency-details">Email : <%= agency.Agency_Email || '' %>, Web: <%= agency.Agency_Website || '' %></div>
+    </div>
+
+    <div class="report-title">
+        REPORT - TRANSACTION INFO @ <%= generatedAt %>
+    </div>
+
+    <table class="filters-table">
+        <tr>
+            <td style="width: 33%;">
+                <div>Entry Gate : <%= filters.entryGate || 'ALL' %></div>
+                <div style="margin-top: 5px;">Operator : <%= filters.operator || 'ALL' %></div>
+            </td>
+            <td style="width: 33%; text-align: center;">
+                <div>Vehicle Type : <%= filters.vehicleType || 'ALL' %></div>
+                <div style="margin-top: 5px;">Trans. Type : <%= filters.transactionType || 'Entry Only + Entry & Exit' %></div>
+            </td>
+            <td style="width: 34%; text-align: right;">
+                <div>From Date/Time: <%= filters.fromDate || 'ALL' %></div>
+                <div style="margin-top: 5px;">To Date/Time: <%= filters.toDate || 'ALL' %></div>
+            </td>
+        </tr>
+    </table>
+
+    <table class="data-table">
+        <thead>
+            <tr>
+                <% if(showCol('SrNo')) { %><th style="width: 3%;">SR.</th><% } %>
+                <% if(showCol('Transaction_ID')) { %><th style="width: 8%;">TICKET NO.</th><% } %>
+                <% if(showCol('Vehicle_TYPE')) { %><th style="width: 8%;">VEHICLE TYPE</th><% } %>
+                <% if(showCol('Vehicle_No')) { %><th style="width: 7%;">VEHICLE NO.</th><% } %>
+                <% if(showCol('Mobile_No')) { %><th style="width: 8%;">MOBILE NO.</th><% } %>
+                <% if(showCol('Transporter_Name')) { %><th style="width: 10%;">TRANSPORTER NAME</th><% } %>
+                <% if(showCol('Remarks')) { %><th style="width: 10%;">REMARKS</th><% } %>
+                <% if(showCol('Entry_Gate_DTM')) { %><th style="width: 10%;">ENTRY<br>DATE / TIME</th><% } %>
+                <% if(showCol('Entry_Gate_Name')) { %><th style="width: 9%;">ENTRY<br>GATE</th><% } %>
+                <% if(showCol('Exit_Gate_DTM')) { %><th style="width: 10%;">EXIT<br>DATE / TIME</th><% } %>
+                <% if(showCol('Exit_Gate_Name')) { %><th style="width: 9%;">EXIT<br>GATE</th><% } %>
+                <% if(showCol('Total_Amount')) { %><th style="width: 8%;">TOTAL<br>AMOUNT</th><% } %>
+            </tr>
+        </thead>
+        <tbody>
+            <% transactions.forEach((tx, index) => { %>
+                <tr>
+                    <% if(showCol('SrNo')) { %><td><%= index + 1 %></td><% } %>
+                    <% if(showCol('Transaction_ID')) { %><td><%= tx.Transaction_ID %></td><% } %>
+                    <% if(showCol('Vehicle_TYPE')) { %><td><%= tx.Vehicle_TYPE || '' %></td><% } %>
+                    <% if(showCol('Vehicle_No')) { %><td><%= tx.Vehicle_No || '' %></td><% } %>
+                    <% if(showCol('Mobile_No')) { %><td><%= tx.Mobile_No || '' %></td><% } %>
+                    <% if(showCol('Transporter_Name')) { %><td><%= tx.Transporter_Name || '' %></td><% } %>
+                    <% if(showCol('Remarks')) { %><td><%= tx.Remark || '' %></td><% } %>
+                    <% if(showCol('Entry_Gate_DTM')) { %><td><%= tx.Entry_Gate_DTM ? new Date(tx.Entry_Gate_DTM).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).replace(',', '') : '' %></td><% } %>
+                    <% if(showCol('Entry_Gate_Name')) { %><td><%= tx.Entry_Gate_Name || '' %></td><% } %>
+                    <% if(showCol('Exit_Gate_DTM')) { %><td><%= tx.Exit_Gate_DTM ? new Date(tx.Exit_Gate_DTM).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).replace(',', '') : '' %></td><% } %>
+                    <% if(showCol('Exit_Gate_Name')) { %><td><%= tx.Exit_Gate_Name || '' %></td><% } %>
+                    <% if(showCol('Total_Amount')) { %><td class="amount-col"><%= Number(tx.Total_Amount || 0).toFixed(2) %></td><% } %>
+                </tr>
+            <% }); %>
+            
+            <% if (transactions.length === 0) { %>
+                <tr>
+                    <td colspan="<%= totalCols %>">No data available</td>
+                </tr>
+            <% } %>
+
+            <tr class="footer-row">
+                <td colspan="<%= totalLabelColspan %>" style="text-align: right; padding-right: 10px;">ALL TOTAL :</td>
+                <% if(showCol('Total_Amount')) { %><td class="amount-col"><%= Number(totals.totalAmount || 0).toFixed(2) %></td><% } %>
+            </tr>
+        </tbody>
+    </table>
+
+</body>
+</html>

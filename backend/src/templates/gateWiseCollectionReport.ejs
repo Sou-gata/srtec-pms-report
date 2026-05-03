@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Gate Wise Collection Report</title>
+    <style>
+        @page {
+            size: A4 landscape;
+            margin: 15mm 10mm;
+        }
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 8px;
+            margin: 0;
+            padding: 0 0 10mm 0;
+            color: #000;
+        }
+        .header-section {
+            text-align: center;
+            margin-bottom: 2px;
+        }
+        .agency-name {
+            color: #008000;
+            font-size: 14px;
+            font-weight: bold;
+            text-decoration: underline;
+            margin: 0;
+            padding: 0;
+        }
+        .agency-details {
+            font-size: 8px;
+            margin: 1px 0;
+        }
+        .report-title {
+            background-color: #f0f0f0;
+            text-align: center;
+            font-weight: bold;
+            padding: 3px;
+            border: 1px solid #000;
+            margin-bottom: 3px;
+            font-size: 9px;
+            text-transform: uppercase;
+        }
+        .filters-table {
+            width: 100%;
+            font-size: 8px;
+            margin-bottom: 5px;
+            border-collapse: collapse;
+        }
+        .filters-table td {
+            padding: 1px 5px;
+            vertical-align: top;
+            width: 33.33%;
+        }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 8px;
+        }
+        .data-table th, .data-table td {
+            border: 0.5pt solid #000;
+            padding: 2px;
+            text-align: center;
+            word-wrap: break-word;
+        }
+        .data-table thead {
+            display: table-header-group;
+        }
+        .data-table th {
+            background-color: #f0f0f0;
+            font-weight: bold;
+            vertical-align: middle;
+            font-size: 8px;
+        }
+        .amount-col {
+            text-align: right !important;
+            padding-right: 3px !important;
+        }
+        .total-row {
+            font-weight: bold;
+        }
+        .total-count-op {
+            background-color: #ffffff;
+        }
+        .total-op {
+            background-color: #e8e8e8;
+        }
+        .total-gate {
+            background-color: #d8d8d8;
+        }
+        .total-date {
+            background-color: #c8c8c8;
+        }
+        .all-total {
+            background-color: #b8b8b8;
+            font-size: 9px;
+        }
+        .text-right {
+            text-align: right !important;
+        }
+        .text-center {
+            text-align: center !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="header-section">
+        <h1 class="agency-name"><%= agency.Agency_Name || 'SAI SULPHONET PVT LTD' %></h1>
+        <div class="agency-details"><%= agency.Agency_Address || 'Kolkata' %></div>
+        <div class="agency-details">Phone : <%= agency.Agency_Phone_No || '' %>, Fax : <%= agency.Agency_Fax || '' %>,</div>
+        <div class="agency-details">Email : <%= agency.Agency_Email || '' %>, Web: <%= agency.Agency_Website || '' %></div>
+    </div>
+
+    <div class="report-title">
+        REPORT - GATE WISE COLLECTION DETAIL @ <%= generatedAt %>
+    </div>
+
+    <table class="filters-table">
+        <tr>
+            <td style="text-align: left;">
+                <div>Exit Gate : <%= filters.exitGate %></div>
+                <div style="margin-top: 2px;">Operator : <%= filters.operator %></div>
+            </td>
+            <td style="text-align: center;">
+                <div>Vehicle Type : <%= filters.vehicleType %></div>
+                <div style="margin-top: 2px;">Trans. Type : Entry Only + Entry & Exit</div>
+            </td>
+            <td style="text-align: right;">
+                <div>From Date/Time: <%= filters.fromDate %></div>
+                <div style="margin-top: 2px;">To Date/Time: <%= filters.toDate %></div>
+            </td>
+        </tr>
+    </table>
+
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th style="width: 6%;">DATE</th>
+                <th style="width: 8%;">EXIT<br>GATE</th>
+                <th style="width: 8%;">OPERATOR</th>
+                <th style="width: 9%;">TICKET NO.</th>
+                <th style="width: 6%;">TIME</th>
+                <th style="width: 9%;">VEHICLE TYPE</th>
+                <th style="width: 7%;">VEHICLE NO.</th>
+                <th style="width: 10%;">ENTRY DATE / TIME</th>
+                <th style="width: 10%;">ENTRY GATE</th>
+                <th style="width: 5%;">PARKING TIME (Min.)</th>
+                <th style="width: 6%;">PARKING AMOUNT</th>
+                <th style="width: 5%;">NIGHT AMOUNT</th>
+                <th style="width: 5%;">TAX AMOUNT</th>
+                <th style="width: 6%;">TOTAL AMOUNT</th>
+            </tr>
+        </thead>
+        <tbody>
+            <% 
+                let dateSpanLeft = 0;
+                let gateSpanLeft = 0;
+                let opSpanLeft = 0;
+
+                data.forEach((row, index) => { 
+            %>
+                <tr class="<%= row.type === 'data' ? '' : 'total-row ' + row.type %>">
+                    <% 
+                        let colsSkipped = 0;
+                        if (dateSpanLeft > 0) {
+                            dateSpanLeft--;
+                            colsSkipped++;
+                        } else if (row.dateSpan) {
+                            %> <td rowspan="<%= row.dateSpan %>" style="vertical-align: middle;"><%= row.itemDate || row.date %></td> <%
+                            dateSpanLeft = row.dateSpan - 1;
+                        }
+
+                        if (gateSpanLeft > 0) {
+                            gateSpanLeft--;
+                            colsSkipped++;
+                        } else if (row.gateSpan) {
+                            %> <td rowspan="<%= row.gateSpan %>" style="vertical-align: middle;"><%= row.itemGate || row.gate %></td> <%
+                            gateSpanLeft = row.gateSpan - 1;
+                        }
+                    %>
+
+                    <% if (row.type === 'data') { %>
+                        <% 
+                            if (opSpanLeft > 0) {
+                                opSpanLeft--;
+                            } else if (row.opSpan) {
+                                %> <td rowspan="<%= row.opSpan %>" style="vertical-align: middle;"><%= row.itemOperator %></td> <%
+                                opSpanLeft = row.opSpan - 1;
+                            }
+                        %>
+                        <td><%= row.Transaction_ID %></td>
+                        <td><%= new Date(row.Exit_Gate_DTM).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) %></td>
+                        <td><%= row.Vehicle_TYPE %></td>
+                        <td><%= row.Vehicle_No %></td>
+                        <td><%= row.Entry_Gate_DTM ? new Date(row.Entry_Gate_DTM).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).replace(',', '') : '' %></td>
+                        <td><%= row.Entry_Gate_Name %></td>
+                        <td><%= row.Parking_Time %></td>
+                        <td class="amount-col"><%= row.Parking_Amount.toFixed(2) %></td>
+                        <td class="amount-col"><%= row.Night_Amount.toFixed(2) %></td>
+                        <td class="amount-col"><%= row.Tax_Amount.toFixed(2) %></td>
+                        <td class="amount-col"><%= row.Total_Amount.toFixed(2) %></td>
+                    <% } else if (row.type === 'total-count-op') { %>
+                        <td style="text-align: center;">TOTAL</td>
+                        <td style="text-align: center;"><%= row.count %></td>
+                        <td colspan="9"></td>
+                        <td class="amount-col">0.00</td>
+                    <% } else if (row.type === 'total-op') { %>
+                        <td colspan="<%= 14 - colsSkipped - 1 %>" class="text-right" style="padding-right: 10px;">[ <%= row.opName %> ] :</td>
+                        <td class="amount-col"><%= row.total.toFixed(2) %></td>
+                    <% } else if (row.type === 'total-gate') { %>
+                        <td colspan="<%= 14 - colsSkipped - 1 %>" class="text-right" style="padding-right: 10px;">[ <%= row.gateName %> ] :</td>
+                        <td class="amount-col"><%= row.total.toFixed(2) %></td>
+                    <% } else if (row.type === 'total-date') { %>
+                        <td colspan="1" class="text-center">TOTAL</td>
+                        <td colspan="<%= 14 - colsSkipped - 2 %>" class="text-right" style="padding-right: 10px;">[ <%= row.dateStr %> ] :</td>
+                        <td class="amount-col"><%= row.total.toFixed(2) %></td>
+                    <% } %>
+                </tr>
+            <% }); %>
+
+            <tr class="total-row all-total">
+                <td colspan="3" class="text-center">TOTAL</td>
+                <td colspan="10" class="text-right" style="padding-right: 10px;">ALL TOTAL :</td>
+                <td class="amount-col"><%= allTotal.toFixed(2) %></td>
+            </tr>
+        </tbody>
+    </table>
+</body>
+</html>
