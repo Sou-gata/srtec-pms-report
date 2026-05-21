@@ -5,7 +5,6 @@ import toaster from "./toaster.js";
 
 const apiClient = axios.create({
     baseURL: baseURL,
-    withCredentials: true,
     headers: {
         "Content-Type": "application/json",
     },

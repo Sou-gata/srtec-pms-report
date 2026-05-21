@@ -46,12 +46,12 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
     data = [],
     currentPage = 1,
     totalPages = 1,
-    onPageChange = () => {},
-    onSort = () => {},
+    onPageChange = () => { },
+    onSort = () => { },
     title,
     position = "bottom",
-    onPrintClick = () => {},
-    onMailClick = () => {},
+    onPrintClick = () => { },
+    onMailClick = () => { },
     isPrintLoading = false,
     resizable = true,
     rowsPerPage = 10,
@@ -155,16 +155,16 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
 
     return (
         <div className="w-full">
-            <div className="flex items-center justify-between px-2 mb-2">
+            <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between px-2 mb-2">
                 {position === "bottom" ? (
                     <div className="text-sm font-semibold text-foreground/80">{title}</div>
                 ) : (
-                    <div className="flex items-center gap-6">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                         <div className="text-xs text-muted-foreground">
                             Page <span className="font-medium text-foreground">{currentPage}</span>{" "}
                             of <span className="font-medium text-foreground">{totalPages}</span>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                             <div className="flex items-center gap-1">
                                 <Button
                                     variant="outline"
@@ -261,7 +261,7 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
                             <Button
                                 variant="outline"
                                 size="sm"
-                                className="h-8 w-8 p-0 ml-2"
+                                className="h-8 w-8 p-0 ml-2 hidden"
                                 title="Mail"
                                 onClick={onMailClick}
                             >
@@ -321,7 +321,7 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
                                             className={cn(
                                                 "truncate",
                                                 !visibleColumnKeys.has(column.key) &&
-                                                    "text-muted-foreground"
+                                                "text-muted-foreground"
                                             )}
                                         >
                                             {column.header}
@@ -422,12 +422,12 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
 
             {/* Pagination Controls */}
             {position === "bottom" ? (
-                <div className="flex items-center justify-between px-2 mt-2">
+                <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between px-2 mt-2">
                     <div className="text-xs text-muted-foreground">
                         Page <span className="font-medium text-foreground">{currentPage}</span> of{" "}
                         <span className="font-medium text-foreground">{totalPages}</span>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         <div className="flex items-center gap-1">
                             <Button
                                 variant="outline"

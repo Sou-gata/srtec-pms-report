@@ -1,16 +1,9 @@
-import { Request, Response, CookieOptions } from "express";
+import { Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import { poolPromise } from "../utils/dbConnect";
 import ApiResponse from "../utils/ApiResponse";
 import ApiErrorResponse from "../utils/ApiErrorResponse";
 import asyncHandler from "../utils/asyncHandler";
-
-const authCookieOptions: CookieOptions = {
-    httpOnly: true,
-    secure: true,
-    maxAge: 1000 * 60 * 60 * 8, // 8 hours
-    sameSite: "none" as const,
-};
 
 const getAllusers = asyncHandler(async (req: Request, res: Response) => {
     const pool = await poolPromise;
@@ -100,13 +93,12 @@ const loginUser = asyncHandler(async (req: Request, res: Response) => {
     );
     data.token = token;
 
-    res.status(200)
-        .cookie("token", token, authCookieOptions)
-        .json(new ApiResponse(200, data, "User logged in successfully"));
+    res.status(200).json(new ApiResponse(200, data, "User logged in successfully"));
 });
 
 const verifyUser = asyncHandler(async (req: Request, res: Response) => {
-    const token = req.cookies.token;
+    const authHeader = req.headers.authorization;
+    const token = authHeader?.startsWith("Bearer ") ? authHeader.split(" ")[1] : null;
 
     if (!token) {
         new ApiErrorResponse(401, "No token provided").send(res);
@@ -136,9 +128,7 @@ const verifyUser = asyncHandler(async (req: Request, res: Response) => {
 });
 
 const logoutUser = asyncHandler(async (req: Request, res: Response) => {
-    res.status(200)
-        .clearCookie("token")
-        .json(new ApiResponse(200, {}, "User logged out successfully"));
+    res.status(200).json(new ApiResponse(200, {}, "User logged out successfully"));
 });
 
 export { loginUser, getAllusers, logoutUser, verifyUser };

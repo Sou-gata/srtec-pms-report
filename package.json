@@ -11,5 +11,8 @@
         "start": "concurrently \"cd frontend && npm run dev\" \"cd backend && npm run dev\"",
         "frontend": "cd frontend && npm run dev",
         "backend": "cd backend && npm run dev"
+    },
+    "dependencies": {
+        "react-is": "^19.2.6"
     }
 }

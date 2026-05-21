@@ -9,20 +9,32 @@ import helperFunctions from "../utils/helperFunctions";
 
 export const generateTransactionPdf = asyncHandler(async (req: Request, res: Response) => {
     const {
-        fromDate,
-        toDate,
+        entryChecked,
+        exitChecked,
+        entryFromDate: rawEntryFromDate,
+        entryToDate: rawEntryToDate,
+        exitFromDate: rawExitFromDate,
+        exitToDate: rawExitToDate,
         entryGate,
         exitGate,
         vehicleType,
         operator,
         vehicleNo,
         ticketNo,
-        transactionType,
+        paymentType,
         agencyId = 1,
         sortBy = "Entry_Gate_DTM",
         sortOrder = "DESC",
         visibleColumns,
     } = req.query;
+
+    const isEntry = entryChecked === "true";
+    const isExit = exitChecked === "true";
+
+    const entryFromDate = helperFunctions.parseToLocalSQLDate(rawEntryFromDate as string);
+    const entryToDate = helperFunctions.parseToLocalSQLDate(rawEntryToDate as string);
+    const exitFromDate = helperFunctions.parseToLocalSQLDate(rawExitFromDate as string);
+    const exitToDate = helperFunctions.parseToLocalSQLDate(rawExitToDate as string);
 
     const visibleCols = typeof visibleColumns === "string" ? visibleColumns.split(",") : null;
 
@@ -59,7 +71,8 @@ export const generateTransactionPdf = asyncHandler(async (req: Request, res: Res
             a.[Night_Amount],
             a.[C_GST_Amount],
             a.[S_GST_Amount],
-            a.[Total_Amount]
+            a.[Total_Amount],
+            ${process.env.TRANSACTION_TYPE !== 'false' ? 'a.[Transaction_Type]' : 'NULL AS [Transaction_Type]'}
         FROM [Data_Transaction] a
         LEFT JOIN [Master_Vehicle] b ON a.Vehicle_ID = b.Vehicle_ID AND a.Agency_ID = b.Agency_ID
         LEFT JOIN [Master_Gate] eg ON a.Entry_Gate_ID = eg.Gate_ID AND a.Agency_ID = eg.Agency_ID
@@ -67,46 +80,44 @@ export const generateTransactionPdf = asyncHandler(async (req: Request, res: Res
         LEFT JOIN [Master_User] u ON a.Entry_Gate_UID = u.User_ID AND a.Agency_ID = u.Agency_ID
         LEFT JOIN [Master_User_Type] ut ON u.User_Type = ut.User_Type
         WHERE a.Agency_ID = @agencyId
-        AND ut.User_Rights IN ('Device Admin', 'Device User')
     `;
 
     request.input("agencyId", agencyId);
 
-    if (transactionType === "entry-only") {
-        if (fromDate) {
-            query += ` AND a.Entry_Gate_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+    if (isEntry && isExit) {
+        if (entryFromDate) {
+            query += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
+            request.input("entryFromDate", entryFromDate);
         }
-        if (toDate) {
-            query += ` AND a.Entry_Gate_DTM <= @toDate`;
-            request.input("toDate", toDate);
+        if (entryToDate) {
+            query += ` AND a.Entry_Gate_DTM <= @entryToDate`;
+            request.input("entryToDate", entryToDate);
         }
-    } else if (transactionType === "exit-only") {
-        if (fromDate) {
-            query += ` AND a.Exit_Gate_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+        if (exitFromDate) {
+            query += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
+            request.input("exitFromDate", exitFromDate);
         }
-        if (toDate) {
-            query += ` AND a.Exit_Gate_DTM <= @toDate`;
-            request.input("toDate", toDate);
+        if (exitToDate) {
+            query += ` AND a.Exit_Gate_DTM <= @exitToDate`;
+            request.input("exitToDate", exitToDate);
         }
-    } else if (transactionType === "entry-exit") {
-        if (fromDate) {
-            query += ` AND a.Entry_Gate_DTM >= @fromDate AND a.Exit_Gate_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+    } else if (isEntry) {
+        if (entryFromDate) {
+            query += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
+            request.input("entryFromDate", entryFromDate);
         }
-        if (toDate) {
-            query += ` AND a.Entry_Gate_DTM <= @toDate AND a.Exit_Gate_DTM <= @toDate`;
-            request.input("toDate", toDate);
+        if (entryToDate) {
+            query += ` AND a.Entry_Gate_DTM <= @entryToDate`;
+            request.input("entryToDate", entryToDate);
         }
-    } else {
-        if (fromDate) {
-            query += ` AND a.SQL_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+    } else if (isExit) {
+        if (exitFromDate) {
+            query += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
+            request.input("exitFromDate", exitFromDate);
         }
-        if (toDate) {
-            query += ` AND a.SQL_DTM <= @toDate`;
-            request.input("toDate", toDate);
+        if (exitToDate) {
+            query += ` AND a.Exit_Gate_DTM <= @exitToDate`;
+            request.input("exitToDate", exitToDate);
         }
     }
 
@@ -133,6 +144,10 @@ export const generateTransactionPdf = asyncHandler(async (req: Request, res: Res
     if (ticketNo) {
         query += ` AND a.Transaction_ID LIKE @ticketNo`;
         request.input("ticketNo", `%${ticketNo}%`);
+    }
+    if (paymentType && process.env.TRANSACTION_TYPE !== 'false') {
+        query += ` AND a.Transaction_Type = @paymentType`;
+        request.input("paymentType", paymentType);
     }
 
     const sortableColumns: { [key: string]: string } = {
@@ -172,14 +187,14 @@ export const generateTransactionPdf = asyncHandler(async (req: Request, res: Res
     // Determine filter names instead of IDs where possible (for a more complete implementation,
     // we would query the DB for the names of gates/operators based on their IDs)
     const filters = {
-        fromDate: fromDate ? helperFunctions.formatDateTime(fromDate as string) : "ALL",
-        toDate: toDate ? helperFunctions.formatDateTime(toDate as string) : "ALL",
+        fromDate: entryFromDate || exitFromDate ? helperFunctions.formatDateTime((entryFromDate || exitFromDate) as string) : "ALL",
+        toDate: entryToDate || exitToDate ? helperFunctions.formatDateTime((entryToDate || exitToDate) as string) : "ALL",
         entryGate: entryGate ? `Gate ${entryGate}` : "ALL",
         exitGate: exitGate ? `Gate ${exitGate}` : "ALL",
         vehicleType: vehicleType ? `Type ${vehicleType}` : "ALL",
         operator: operator ? `Operator ${operator}` : "ALL",
-        transactionType:
-            transactionType === "entry-exit" ? "Entry & Exit" : transactionType || "ALL",
+        transactionType: (isEntry && isExit) ? "Entry & Exit" : isEntry ? "Entry Only" : isExit ? "Exit Only" : "ALL",
+        paymentType: paymentType || "ALL",
     };
 
     const now = new Date();
@@ -218,7 +233,7 @@ export const generateTransactionPdf = asyncHandler(async (req: Request, res: Res
     try {
         const browser = await getBrowser();
         page = await browser.newPage();
-        await page.setContent(html, { waitUntil: "networkidle0" });
+        await page.setContent(html, { waitUntil: "load" });
 
         const pdfBuffer = await page.pdf({
             format: "A4",
@@ -258,20 +273,32 @@ export const generateTransactionPdf = asyncHandler(async (req: Request, res: Res
 
 export const generateTransactionInfoPdf = asyncHandler(async (req: Request, res: Response) => {
     const {
-        fromDate,
-        toDate,
+        entryChecked,
+        exitChecked,
+        entryFromDate: rawEntryFromDate,
+        entryToDate: rawEntryToDate,
+        exitFromDate: rawExitFromDate,
+        exitToDate: rawExitToDate,
         entryGate,
         exitGate,
         vehicleType,
         operator,
         vehicleNo,
         ticketNo,
-        transactionType,
+        paymentType,
         agencyId = 1,
         sortBy = "Entry_Gate_DTM",
         sortOrder = "DESC",
         visibleColumns,
     } = req.query;
+
+    const isEntry = entryChecked === "true";
+    const isExit = exitChecked === "true";
+
+    const entryFromDate = helperFunctions.parseToLocalSQLDate(rawEntryFromDate as string);
+    const entryToDate = helperFunctions.parseToLocalSQLDate(rawEntryToDate as string);
+    const exitFromDate = helperFunctions.parseToLocalSQLDate(rawExitFromDate as string);
+    const exitToDate = helperFunctions.parseToLocalSQLDate(rawExitToDate as string);
 
     const visibleCols = typeof visibleColumns === "string" ? visibleColumns.split(",") : null;
 
@@ -306,7 +333,8 @@ export const generateTransactionInfoPdf = asyncHandler(async (req: Request, res:
             a.[Remark],
             a.[Entry_Gate_DTM],
             a.[Exit_Gate_DTM],
-            a.[Total_Amount]
+            a.[Total_Amount],
+            ${process.env.TRANSACTION_TYPE !== 'false' ? 'a.[Transaction_Type]' : 'NULL AS [Transaction_Type]'}
         FROM [Data_Transaction] a
         LEFT JOIN [Master_Vehicle] b ON a.Vehicle_ID = b.Vehicle_ID AND a.Agency_ID = b.Agency_ID
         LEFT JOIN [Master_Gate] eg ON a.Entry_Gate_ID = eg.Gate_ID AND a.Agency_ID = eg.Agency_ID
@@ -314,46 +342,44 @@ export const generateTransactionInfoPdf = asyncHandler(async (req: Request, res:
         LEFT JOIN [Master_User] u ON a.Entry_Gate_UID = u.User_ID AND a.Agency_ID = u.Agency_ID
         LEFT JOIN [Master_User_Type] ut ON u.User_Type = ut.User_Type
         WHERE a.Agency_ID = @agencyId
-        AND ut.User_Rights IN ('Device Admin', 'Device User')
     `;
 
     request.input("agencyId", agencyId);
 
-    if (transactionType === "entry-only") {
-        if (fromDate) {
-            query += ` AND a.Entry_Gate_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+    if (isEntry && isExit) {
+        if (entryFromDate) {
+            query += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
+            request.input("entryFromDate", entryFromDate);
         }
-        if (toDate) {
-            query += ` AND a.Entry_Gate_DTM <= @toDate`;
-            request.input("toDate", toDate);
+        if (entryToDate) {
+            query += ` AND a.Entry_Gate_DTM <= @entryToDate`;
+            request.input("entryToDate", entryToDate);
         }
-    } else if (transactionType === "exit-only") {
-        if (fromDate) {
-            query += ` AND a.Exit_Gate_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+        if (exitFromDate) {
+            query += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
+            request.input("exitFromDate", exitFromDate);
         }
-        if (toDate) {
-            query += ` AND a.Exit_Gate_DTM <= @toDate`;
-            request.input("toDate", toDate);
+        if (exitToDate) {
+            query += ` AND a.Exit_Gate_DTM <= @exitToDate`;
+            request.input("exitToDate", exitToDate);
         }
-    } else if (transactionType === "entry-exit") {
-        if (fromDate) {
-            query += ` AND a.Entry_Gate_DTM >= @fromDate AND a.Exit_Gate_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+    } else if (isEntry) {
+        if (entryFromDate) {
+            query += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
+            request.input("entryFromDate", entryFromDate);
         }
-        if (toDate) {
-            query += ` AND a.Entry_Gate_DTM <= @toDate AND a.Exit_Gate_DTM <= @toDate`;
-            request.input("toDate", toDate);
+        if (entryToDate) {
+            query += ` AND a.Entry_Gate_DTM <= @entryToDate`;
+            request.input("entryToDate", entryToDate);
         }
-    } else {
-        if (fromDate) {
-            query += ` AND a.SQL_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+    } else if (isExit) {
+        if (exitFromDate) {
+            query += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
+            request.input("exitFromDate", exitFromDate);
         }
-        if (toDate) {
-            query += ` AND a.SQL_DTM <= @toDate`;
-            request.input("toDate", toDate);
+        if (exitToDate) {
+            query += ` AND a.Exit_Gate_DTM <= @exitToDate`;
+            request.input("exitToDate", exitToDate);
         }
     }
 
@@ -380,6 +406,10 @@ export const generateTransactionInfoPdf = asyncHandler(async (req: Request, res:
     if (ticketNo) {
         query += ` AND a.Transaction_ID LIKE @ticketNo`;
         request.input("ticketNo", `%${ticketNo}%`);
+    }
+    if (paymentType && process.env.TRANSACTION_TYPE !== 'false') {
+        query += ` AND a.Transaction_Type = @paymentType`;
+        request.input("paymentType", paymentType);
     }
 
     const sortableColumns: { [key: string]: string } = {
@@ -409,14 +439,14 @@ export const generateTransactionInfoPdf = asyncHandler(async (req: Request, res:
     );
 
     const filters = {
-        fromDate: fromDate ? helperFunctions.formatDateTime(fromDate as string) : "ALL",
-        toDate: toDate ? helperFunctions.formatDateTime(toDate as string) : "ALL",
+        fromDate: entryFromDate || exitFromDate ? helperFunctions.formatDateTime((entryFromDate || exitFromDate) as string) : "ALL",
+        toDate: entryToDate || exitToDate ? helperFunctions.formatDateTime((entryToDate || exitToDate) as string) : "ALL",
         entryGate: entryGate ? `Gate ${entryGate}` : "ALL",
         exitGate: exitGate ? `Gate ${exitGate}` : "ALL",
         vehicleType: vehicleType ? `Type ${vehicleType}` : "ALL",
         operator: operator ? `Operator ${operator}` : "ALL",
-        transactionType:
-            transactionType === "entry-exit" ? "Entry & Exit" : transactionType || "ALL",
+        transactionType: (isEntry && isExit) ? "Entry & Exit" : isEntry ? "Entry Only" : isExit ? "Exit Only" : "ALL",
+        paymentType: paymentType || "ALL",
     };
 
     const now = new Date();
@@ -455,7 +485,7 @@ export const generateTransactionInfoPdf = asyncHandler(async (req: Request, res:
     try {
         const browser = await getBrowser();
         page = await browser.newPage();
-        await page.setContent(html, { waitUntil: "networkidle0" });
+        await page.setContent(html, { waitUntil: "load" });
 
         const pdfBuffer = await page.pdf({
             format: "A4",
@@ -495,20 +525,32 @@ export const generateTransactionInfoPdf = asyncHandler(async (req: Request, res:
 
 export const generateVehicleInfoPdf = asyncHandler(async (req: Request, res: Response) => {
     const {
-        fromDate,
-        toDate,
+        entryChecked,
+        exitChecked,
+        entryFromDate: rawEntryFromDate,
+        entryToDate: rawEntryToDate,
+        exitFromDate: rawExitFromDate,
+        exitToDate: rawExitToDate,
         entryGate,
         exitGate,
         vehicleType,
         operator,
         vehicleNo,
         ticketNo,
-        transactionType,
+        paymentType,
         agencyId = 1,
         sortBy = "Entry_Gate_DTM",
         sortOrder = "DESC",
         visibleColumns,
     } = req.query;
+
+    const isEntry = entryChecked === "true";
+    const isExit = exitChecked === "true";
+
+    const entryFromDate = helperFunctions.parseToLocalSQLDate(rawEntryFromDate as string);
+    const entryToDate = helperFunctions.parseToLocalSQLDate(rawEntryToDate as string);
+    const exitFromDate = helperFunctions.parseToLocalSQLDate(rawExitFromDate as string);
+    const exitToDate = helperFunctions.parseToLocalSQLDate(rawExitToDate as string);
 
     const visibleCols = typeof visibleColumns === "string" ? visibleColumns.split(",") : null;
 
@@ -543,7 +585,8 @@ export const generateVehicleInfoPdf = asyncHandler(async (req: Request, res: Res
             a.[Remark],
             a.[Entry_Gate_DTM],
             a.[Exit_Gate_DTM],
-            a.[Total_Amount]
+            a.[Total_Amount],
+            ${process.env.TRANSACTION_TYPE !== 'false' ? 'a.[Transaction_Type]' : 'NULL AS [Transaction_Type]'}
         FROM [Data_Transaction] a
         LEFT JOIN [Master_Vehicle] b ON a.Vehicle_ID = b.Vehicle_ID AND a.Agency_ID = b.Agency_ID
         LEFT JOIN [Master_Gate] eg ON a.Entry_Gate_ID = eg.Gate_ID AND a.Agency_ID = eg.Agency_ID
@@ -551,46 +594,44 @@ export const generateVehicleInfoPdf = asyncHandler(async (req: Request, res: Res
         LEFT JOIN [Master_User] u ON a.Entry_Gate_UID = u.User_ID AND a.Agency_ID = u.Agency_ID
         LEFT JOIN [Master_User_Type] ut ON u.User_Type = ut.User_Type
         WHERE a.Agency_ID = @agencyId
-        AND ut.User_Rights IN ('Device Admin', 'Device User')
     `;
 
     request.input("agencyId", agencyId);
 
-    if (transactionType === "entry-only") {
-        if (fromDate) {
-            query += ` AND a.Entry_Gate_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+    if (isEntry && isExit) {
+        if (entryFromDate) {
+            query += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
+            request.input("entryFromDate", entryFromDate);
         }
-        if (toDate) {
-            query += ` AND a.Entry_Gate_DTM <= @toDate`;
-            request.input("toDate", toDate);
+        if (entryToDate) {
+            query += ` AND a.Entry_Gate_DTM <= @entryToDate`;
+            request.input("entryToDate", entryToDate);
         }
-    } else if (transactionType === "exit-only") {
-        if (fromDate) {
-            query += ` AND a.Exit_Gate_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+        if (exitFromDate) {
+            query += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
+            request.input("exitFromDate", exitFromDate);
         }
-        if (toDate) {
-            query += ` AND a.Exit_Gate_DTM <= @toDate`;
-            request.input("toDate", toDate);
+        if (exitToDate) {
+            query += ` AND a.Exit_Gate_DTM <= @exitToDate`;
+            request.input("exitToDate", exitToDate);
         }
-    } else if (transactionType === "entry-exit") {
-        if (fromDate) {
-            query += ` AND a.Entry_Gate_DTM >= @fromDate AND a.Exit_Gate_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+    } else if (isEntry) {
+        if (entryFromDate) {
+            query += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
+            request.input("entryFromDate", entryFromDate);
         }
-        if (toDate) {
-            query += ` AND a.Entry_Gate_DTM <= @toDate AND a.Exit_Gate_DTM <= @toDate`;
-            request.input("toDate", toDate);
+        if (entryToDate) {
+            query += ` AND a.Entry_Gate_DTM <= @entryToDate`;
+            request.input("entryToDate", entryToDate);
         }
-    } else {
-        if (fromDate) {
-            query += ` AND a.SQL_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+    } else if (isExit) {
+        if (exitFromDate) {
+            query += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
+            request.input("exitFromDate", exitFromDate);
         }
-        if (toDate) {
-            query += ` AND a.SQL_DTM <= @toDate`;
-            request.input("toDate", toDate);
+        if (exitToDate) {
+            query += ` AND a.Exit_Gate_DTM <= @exitToDate`;
+            request.input("exitToDate", exitToDate);
         }
     }
 
@@ -617,6 +658,10 @@ export const generateVehicleInfoPdf = asyncHandler(async (req: Request, res: Res
     if (ticketNo) {
         query += ` AND a.Transaction_ID LIKE @ticketNo`;
         request.input("ticketNo", `%${ticketNo}%`);
+    }
+    if (paymentType && process.env.TRANSACTION_TYPE !== 'false') {
+        query += ` AND a.Transaction_Type = @paymentType`;
+        request.input("paymentType", paymentType);
     }
 
     const sortableColumns: { [key: string]: string } = {
@@ -646,14 +691,14 @@ export const generateVehicleInfoPdf = asyncHandler(async (req: Request, res: Res
     );
 
     const filters = {
-        fromDate: fromDate ? helperFunctions.formatDateTime(fromDate as string) : "ALL",
-        toDate: toDate ? helperFunctions.formatDateTime(toDate as string) : "ALL",
+        fromDate: entryFromDate || exitFromDate ? helperFunctions.formatDateTime((entryFromDate || exitFromDate) as string) : "ALL",
+        toDate: entryToDate || exitToDate ? helperFunctions.formatDateTime((entryToDate || exitToDate) as string) : "ALL",
         entryGate: entryGate ? `Gate ${entryGate}` : "ALL",
         exitGate: exitGate ? `Gate ${exitGate}` : "ALL",
         vehicleType: vehicleType ? `Type ${vehicleType}` : "ALL",
         operator: operator ? `Operator ${operator}` : "ALL",
-        transactionType:
-            transactionType === "entry-exit" ? "Entry & Exit" : transactionType || "ALL",
+        transactionType: (isEntry && isExit) ? "Entry & Exit" : isEntry ? "Entry Only" : isExit ? "Exit Only" : "ALL",
+        paymentType: paymentType || "ALL",
     };
 
     const now = new Date();
@@ -692,7 +737,7 @@ export const generateVehicleInfoPdf = asyncHandler(async (req: Request, res: Res
     try {
         const browser = await getBrowser();
         page = await browser.newPage();
-        await page.setContent(html, { waitUntil: "networkidle0" });
+        await page.setContent(html, { waitUntil: "load" });
 
         const pdfBuffer = await page.pdf({
             format: "A4",
@@ -732,17 +777,29 @@ export const generateVehicleInfoPdf = asyncHandler(async (req: Request, res: Res
 
 export const generateGateWiseCollectionPdf = asyncHandler(async (req: Request, res: Response) => {
     const {
-        fromDate,
-        toDate,
+        entryChecked,
+        exitChecked,
+        entryFromDate: rawEntryFromDate,
+        entryToDate: rawEntryToDate,
+        exitFromDate: rawExitFromDate,
+        exitToDate: rawExitToDate,
         entryGate,
         exitGate,
         vehicleType,
         operator,
         vehicleNo,
         ticketNo,
-        transactionType,
+        paymentType,
         agencyId = 1,
     } = req.query;
+
+    const isEntry = entryChecked === "true";
+    const isExit = exitChecked === "true";
+
+    const entryFromDate = helperFunctions.parseToLocalSQLDate(rawEntryFromDate as string);
+    const entryToDate = helperFunctions.parseToLocalSQLDate(rawEntryToDate as string);
+    const exitFromDate = helperFunctions.parseToLocalSQLDate(rawExitFromDate as string);
+    const exitToDate = helperFunctions.parseToLocalSQLDate(rawExitToDate as string);
 
     const pool = await poolPromise;
 
@@ -769,41 +826,40 @@ export const generateGateWiseCollectionPdf = asyncHandler(async (req: Request, r
 
     request.input("agencyId", agencyId);
 
-    if (transactionType === "entry-only") {
-        if (fromDate) {
-            filterClause += ` AND a.Entry_Gate_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+    if (isEntry && isExit) {
+        if (entryFromDate) {
+            filterClause += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
+            request.input("entryFromDate", entryFromDate);
         }
-        if (toDate) {
-            filterClause += ` AND a.Entry_Gate_DTM <= @toDate`;
-            request.input("toDate", toDate);
+        if (entryToDate) {
+            filterClause += ` AND a.Entry_Gate_DTM <= @entryToDate`;
+            request.input("entryToDate", entryToDate);
         }
-    } else if (transactionType === "exit-only") {
-        if (fromDate) {
-            filterClause += ` AND a.Exit_Gate_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+        if (exitFromDate) {
+            filterClause += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
+            request.input("exitFromDate", exitFromDate);
         }
-        if (toDate) {
-            filterClause += ` AND a.Exit_Gate_DTM <= @toDate`;
-            request.input("toDate", toDate);
+        if (exitToDate) {
+            filterClause += ` AND a.Exit_Gate_DTM <= @exitToDate`;
+            request.input("exitToDate", exitToDate);
         }
-    } else if (transactionType === "entry-exit") {
-        if (fromDate) {
-            filterClause += ` AND a.Entry_Gate_DTM >= @fromDate AND a.Exit_Gate_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+    } else if (isEntry) {
+        if (entryFromDate) {
+            filterClause += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
+            request.input("entryFromDate", entryFromDate);
         }
-        if (toDate) {
-            filterClause += ` AND a.Entry_Gate_DTM <= @toDate AND a.Exit_Gate_DTM <= @toDate`;
-            request.input("toDate", toDate);
+        if (entryToDate) {
+            filterClause += ` AND a.Entry_Gate_DTM <= @entryToDate`;
+            request.input("entryToDate", entryToDate);
         }
-    } else {
-        if (fromDate) {
-            filterClause += ` AND a.SQL_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+    } else if (isExit) {
+        if (exitFromDate) {
+            filterClause += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
+            request.input("exitFromDate", exitFromDate);
         }
-        if (toDate) {
-            filterClause += ` AND a.SQL_DTM <= @toDate`;
-            request.input("toDate", toDate);
+        if (exitToDate) {
+            filterClause += ` AND a.Exit_Gate_DTM <= @exitToDate`;
+            request.input("exitToDate", exitToDate);
         }
     }
 
@@ -831,6 +887,10 @@ export const generateGateWiseCollectionPdf = asyncHandler(async (req: Request, r
         filterClause += ` AND a.Transaction_ID LIKE @ticketNo`;
         request.input("ticketNo", `%${ticketNo}%`);
     }
+    if (paymentType && process.env.TRANSACTION_TYPE !== 'false') {
+        filterClause += ` AND a.Transaction_Type = @paymentType`;
+        request.input("paymentType", paymentType);
+    }
 
     let mainQuery = `
         SELECT 
@@ -846,6 +906,7 @@ export const generateGateWiseCollectionPdf = asyncHandler(async (req: Request, r
             a.[Night_Amount],
             (ISNULL(a.[C_GST_Amount], 0) + ISNULL(a.[S_GST_Amount], 0)) AS Tax_Amount,
             a.[Total_Amount],
+            ${process.env.TRANSACTION_TYPE !== 'false' ? 'a.[Transaction_Type]' : 'NULL AS [Transaction_Type]'},
             u.[User_Name] AS Operator_Name
         FROM [Data_Transaction] a
         LEFT JOIN [Master_Vehicle] b ON a.Vehicle_ID = b.Vehicle_ID AND a.Agency_ID = b.Agency_ID
@@ -1069,8 +1130,8 @@ export const generateGateWiseCollectionPdf = asyncHandler(async (req: Request, r
     }
 
     const filters = {
-        fromDate: fromDate
-            ? new Date(fromDate as string).toLocaleString("en-GB", {
+        fromDate: entryFromDate || exitFromDate
+            ? new Date((entryFromDate || exitFromDate) as string).toLocaleString("en-GB", {
                   day: "2-digit",
                   month: "short",
                   year: "numeric",
@@ -1079,8 +1140,8 @@ export const generateGateWiseCollectionPdf = asyncHandler(async (req: Request, r
                   second: "2-digit",
               })
             : "ALL",
-        toDate: toDate
-            ? new Date(toDate as string).toLocaleString("en-GB", {
+        toDate: entryToDate || exitToDate
+            ? new Date((entryToDate || exitToDate) as string).toLocaleString("en-GB", {
                   day: "2-digit",
                   month: "short",
                   year: "numeric",
@@ -1090,8 +1151,8 @@ export const generateGateWiseCollectionPdf = asyncHandler(async (req: Request, r
               })
             : "ALL",
         operator: operator ? `Operator ${operator}` : "ALL",
-        transactionType:
-            transactionType === "entry-exit" ? "Entry & Exit" : transactionType || "ALL",
+        transactionType: (isEntry && isExit) ? "Entry & Exit" : isEntry ? "Entry Only" : isExit ? "Exit Only" : "ALL",
+        paymentType: paymentType || "ALL",
     };
 
     const now = new Date();
@@ -1129,7 +1190,7 @@ export const generateGateWiseCollectionPdf = asyncHandler(async (req: Request, r
     try {
         const browser = await getBrowser();
         page = await browser.newPage();
-        await page.setContent(html, { waitUntil: "networkidle0" });
+        await page.setContent(html, { waitUntil: "load" });
         const pdfBuffer = await page.pdf({
             format: "A4",
             landscape: true,

@@ -19,9 +19,13 @@ const GateWiseSummary = () => {
         operator: "",
         vehicleNo: "",
         ticketNo: "",
-        transactionType: "entry-exit",
-        fromDate: today,
-        toDate: new Date(),
+        paymentType: "",
+        entryChecked: true,
+        exitChecked: true,
+        entryFromDate: today,
+        entryToDate: new Date(),
+        exitFromDate: today,
+        exitToDate: new Date(),
     };
 
     const [filters, setFilters] = useState(initialFilters);
@@ -40,8 +44,12 @@ const GateWiseSummary = () => {
             const params = {
                 ...filters,
                 agencyId: user?.Agency_ID || 1,
-                fromDate: filters.fromDate?.toISOString(),
-                toDate: filters.toDate?.toISOString(),
+                entryChecked: filters.entryChecked,
+                exitChecked: filters.exitChecked,
+                entryFromDate: filters.entryFromDate?.toISOString(),
+                entryToDate: filters.entryToDate?.toISOString(),
+                exitFromDate: filters.exitFromDate?.toISOString(),
+                exitToDate: filters.exitToDate?.toISOString(),
                 page: currentPage,
                 limit: 5,
             };
@@ -82,7 +90,7 @@ const GateWiseSummary = () => {
         if (data.length === 0) {
             return (
                 <tr>
-                    <td colSpan="11" className="text-center py-8 text-muted-foreground italic">
+                    <td colSpan="12" className="text-center py-8 text-muted-foreground italic">
                         No data available
                     </td>
                 </tr>
@@ -382,7 +390,7 @@ const GateWiseSummary = () => {
                     <td
                         key="date"
                         rowSpan={row.dateSpan}
-                        className="border-r border-b px-2 py-1 text-[10px] text-center bg-white align-middle font-medium"
+                        className="border-r border-b px-2 py-1 text-[10px] text-center bg-card align-middle font-medium"
                     >
                         {row.itemDate}
                     </td>
@@ -397,7 +405,7 @@ const GateWiseSummary = () => {
                     <td
                         key="gate"
                         rowSpan={row.gateSpan}
-                        className="border-r border-b px-2 py-1 text-[10px] text-center bg-white align-middle font-medium"
+                        className="border-r border-b px-2 py-1 text-[10px] text-center bg-card align-middle font-medium"
                     >
                         {row.itemGate}
                     </td>
@@ -412,7 +420,7 @@ const GateWiseSummary = () => {
                     <td
                         key="op"
                         rowSpan={row.opSpan}
-                        className="border-r border-b px-2 py-1 text-[10px] text-center bg-white align-middle font-medium"
+                        className="border-r border-b px-2 py-1 text-[10px] text-center bg-card align-middle font-medium"
                     >
                         {row.itemOperator}
                     </td>
@@ -427,7 +435,7 @@ const GateWiseSummary = () => {
                     <td
                         key="vt"
                         rowSpan={row.vtSpan}
-                        className="border-r border-b px-2 py-1 text-[10px] text-center bg-white align-middle font-medium"
+                        className="border-r border-b px-2 py-1 text-[10px] text-center bg-card align-middle font-medium"
                     >
                         {row.itemVehicleType}
                     </td>
@@ -444,6 +452,9 @@ const GateWiseSummary = () => {
                     >
                         {cells}
                         <td className="border-r px-2 py-1 text-[10px] text-center">{row.srNo}</td>
+                        <td className="border-r px-2 py-1 text-[10px] text-center">
+                            {row.Transaction_Type ? row.Transaction_Type.toUpperCase() : "--"}
+                        </td>
                         <td className="border-r px-2 py-1 text-[10px] text-center">
                             {row.Parking_Amount.toFixed(2)}
                         </td>
@@ -468,7 +479,7 @@ const GateWiseSummary = () => {
                 return (
                     <tr key={`row-${index}`} className="bg-muted/5 font-bold border-b">
                         {cells}
-                        <td className="border-r px-2 py-1 text-[10px] text-center bg-muted/10 uppercase">
+                        <td colSpan="2" className="border-r px-2 py-1 text-[10px] text-center bg-muted/10 uppercase">
                             TOTAL
                         </td>
                         <td className="border-r px-2 py-1 text-[10px] text-center">{row.count}</td>
@@ -483,7 +494,7 @@ const GateWiseSummary = () => {
                     <tr key={`row-${index}`} className="bg-muted/10 font-bold border-b">
                         {cells}
                         <td
-                            colSpan="1"
+                            colSpan="2"
                             className="border-r px-2 py-1 text-[10px] text-center bg-muted/10 uppercase"
                         >
                             TOTAL
@@ -505,7 +516,7 @@ const GateWiseSummary = () => {
                     <tr key={`row-${index}`} className="bg-muted/20 font-bold border-b">
                         {cells}
                         <td
-                            colSpan="1"
+                            colSpan="2"
                             className="border-r px-2 py-1 text-[10px] text-center bg-muted/10 uppercase"
                         >
                             TOTAL
@@ -529,7 +540,7 @@ const GateWiseSummary = () => {
                         <td className="border-r px-2 py-1 text-[10px] text-center bg-muted/20 uppercase">
                             TOTAL
                         </td>
-                        <td colSpan="2" className="border-r bg-muted/10"></td>
+                        <td colSpan="3" className="border-r bg-muted/10"></td>
                         <td className="border-r px-2 py-1 text-[10px] text-center">{row.count}</td>
                         <td
                             colSpan="4"
@@ -564,12 +575,12 @@ const GateWiseSummary = () => {
 
             {!loading.table && (
                 <>
-                    <div className="flex items-center gap-4 px-2 py-2 border rounded-lg bg-card mb-2 shadow-sm">
+                    <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center px-2 py-2 border rounded-lg bg-card mb-2 shadow-sm">
                         <div className="text-xs text-muted-foreground">
                             Page <span className="font-medium text-foreground">{currentPage}</span>{" "}
                             of <span className="font-medium text-foreground">{totalPages}</span>
                         </div>
-                        <div className="flex items-center gap-1">
+                        <div className="flex flex-wrap items-center gap-1">
                             <button
                                 onClick={() => setCurrentPage(1)}
                                 disabled={currentPage <= 1}
@@ -661,6 +672,9 @@ const GateWiseSummary = () => {
                                         Sr.
                                     </th>
                                     <th className="border-r px-2 py-2 text-center text-[10px] uppercase">
+                                        Trans. Type
+                                    </th>
+                                    <th className="border-r px-2 py-2 text-center text-[10px] uppercase">
                                         Parking Amount
                                     </th>
                                     <th className="border-r px-2 py-2 text-center text-[10px] uppercase">
@@ -680,7 +694,7 @@ const GateWiseSummary = () => {
                                     </th>
                                 </tr>
                             </thead>
-                            <tbody className="bg-white">{renderTableBody()}</tbody>
+                            <tbody className="bg-card">{renderTableBody()}</tbody>
                         </table>
                     </div>
                 </>

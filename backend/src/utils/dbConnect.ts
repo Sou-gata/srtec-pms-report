@@ -1,5 +1,14 @@
 const sql = require("mssql");
-require("dotenv").config();
+const path = require("path");
+const fs = require("fs");
+
+const envPath = fs.existsSync(path.resolve(__dirname, ".env"))
+    ? path.resolve(__dirname, ".env")
+    : fs.existsSync(path.resolve(__dirname, "../.env"))
+    ? path.resolve(__dirname, "../.env")
+    : path.resolve(process.cwd(), ".env");
+
+require("dotenv").config({ path: envPath });
 
 const config = {
     user: process.env.DB_USER,

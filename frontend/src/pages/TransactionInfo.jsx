@@ -19,9 +19,13 @@ const TransactionInfo = () => {
         operator: "",
         vehicleNo: "",
         ticketNo: "",
-        transactionType: "entry-exit",
-        fromDate: today,
-        toDate: new Date(),
+        paymentType: "",
+        entryChecked: true,
+        exitChecked: true,
+        entryFromDate: today,
+        entryToDate: new Date(),
+        exitFromDate: today,
+        exitToDate: new Date(),
     };
 
     const [filters, setFilters] = useState(initialFilters);
@@ -46,8 +50,12 @@ const TransactionInfo = () => {
                 page: currentPage,
                 limit: rowsPerPage,
                 agencyId: user?.Agency_ID || 1,
-                fromDate: filters.fromDate?.toISOString(),
-                toDate: filters.toDate?.toISOString(),
+                entryChecked: filters.entryChecked,
+                exitChecked: filters.exitChecked,
+                entryFromDate: filters.entryFromDate?.toISOString(),
+                entryToDate: filters.entryToDate?.toISOString(),
+                exitFromDate: filters.exitFromDate?.toISOString(),
+                exitToDate: filters.exitToDate?.toISOString(),
                 sortBy: sortConfig.key,
                 sortOrder: sortConfig.direction,
             };
@@ -73,6 +81,7 @@ const TransactionInfo = () => {
     const columns = [
         { key: "SrNo", header: "SR.", isShortable: false },
         { key: "Transaction_ID", header: "TICKIT NO.", isShortable: false },
+        { key: "Transaction_Type", header: "TRANS. TYPE", isShortable: false },
         { key: "Vehicle_TYPE", header: "VEHICLE TYPE", isShortable: true },
         { key: "Vehicle_No", header: "VEHICLE NO", isShortable: false },
         { key: "Mobile_No", header: "MOBILE NO", isShortable: false },
@@ -132,6 +141,7 @@ const TransactionInfo = () => {
                 SrNo: rowsPerPage * (currentPage - 1) + (i + 1),
                 Entry_Gate_DTM: formatTimestamp(d.Entry_Gate_DTM),
                 Exit_Gate_DTM: formatTimestamp(d.Exit_Gate_DTM),
+                Transaction_Type: d.Transaction_Type ? d.Transaction_Type.toUpperCase() : "--",
                 Remarks: d.Remarks || d.Remark || "", // Use Remarks or Remark
             };
         });
@@ -153,8 +163,12 @@ const TransactionInfo = () => {
             const params = {
                 ...filters,
                 agencyId: user?.Agency_ID || 1,
-                fromDate: filters.fromDate?.toISOString(),
-                toDate: filters.toDate?.toISOString(),
+                entryChecked: filters.entryChecked,
+                exitChecked: filters.exitChecked,
+                entryFromDate: filters.entryFromDate?.toISOString(),
+                entryToDate: filters.entryToDate?.toISOString(),
+                exitFromDate: filters.exitFromDate?.toISOString(),
+                exitToDate: filters.exitToDate?.toISOString(),
                 sortBy: sortConfig.key,
                 sortOrder: sortConfig.direction,
                 visibleColumns: visibleColumns.join(","),

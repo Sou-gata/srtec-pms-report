@@ -2,24 +2,37 @@ import { Request, Response } from "express";
 import { poolPromise } from "../utils/dbConnect";
 import ApiResponse from "../utils/ApiResponse";
 import asyncHandler from "../utils/asyncHandler";
+import helperFunctions from "../utils/helperFunctions";
 
 const getTransactionReport = asyncHandler(async (req: Request, res: Response) => {
     const {
-        fromDate,
-        toDate,
+        entryChecked,
+        exitChecked,
+        entryFromDate: rawEntryFromDate,
+        entryToDate: rawEntryToDate,
+        exitFromDate: rawExitFromDate,
+        exitToDate: rawExitToDate,
         entryGate,
         exitGate,
         vehicleType,
         operator,
         vehicleNo,
         ticketNo,
-        transactionType,
+        paymentType,
         page = 1,
         limit = 10,
         agencyId = 1,
         sortBy = "Entry_Gate_DTM",
         sortOrder = "DESC",
     } = req.query;
+
+    const isEntry = entryChecked === "true";
+    const isExit = exitChecked === "true";
+
+    const entryFromDate = helperFunctions.parseToLocalSQLDate(rawEntryFromDate as string);
+    const entryToDate = helperFunctions.parseToLocalSQLDate(rawEntryToDate as string);
+    const exitFromDate = helperFunctions.parseToLocalSQLDate(rawExitFromDate as string);
+    const exitToDate = helperFunctions.parseToLocalSQLDate(rawExitToDate as string);
 
     const pool = await poolPromise;
 
@@ -57,6 +70,7 @@ const getTransactionReport = asyncHandler(async (req: Request, res: Response) =>
             a.[S_GST_Amount],
             a.[Round_Off],
             a.[Total_Amount],
+            ${process.env.TRANSACTION_TYPE !== 'false' ? 'a.[Transaction_Type]' : 'NULL AS [Transaction_Type]'},
             a.[Remark],
             u.[User_ID],
             u.[User_Name],
@@ -69,7 +83,6 @@ const getTransactionReport = asyncHandler(async (req: Request, res: Response) =>
         LEFT JOIN [Master_User] u ON a.Entry_Gate_UID = u.User_ID AND a.Agency_ID = u.Agency_ID
         LEFT JOIN [Master_User_Type] ut ON u.User_Type = ut.User_Type
         WHERE a.Agency_ID = @agencyId
-        AND ut.User_Rights IN ('Device Admin', 'Device User')
     `;
 
     let countQuery = `
@@ -78,54 +91,52 @@ const getTransactionReport = asyncHandler(async (req: Request, res: Response) =>
         LEFT JOIN [Master_User] u ON a.Entry_Gate_UID = u.User_ID AND a.Agency_ID = u.Agency_ID
         LEFT JOIN [Master_User_Type] ut ON u.User_Type = ut.User_Type
         WHERE a.Agency_ID = @agencyId
-        AND ut.User_Rights IN ('Device Admin', 'Device User')
     `;
 
     request.input("agencyId", agencyId);
 
-    if (transactionType === "entry-only") {
-        if (fromDate) {
-            query += ` AND a.Entry_Gate_DTM >= @fromDate`;
-            countQuery += ` AND a.Entry_Gate_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+    if (isEntry && isExit) {
+        if (entryFromDate) {
+            query += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
+            countQuery += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
+            request.input("entryFromDate", entryFromDate);
         }
-        if (toDate) {
-            query += ` AND a.Entry_Gate_DTM <= @toDate`;
-            countQuery += ` AND a.Entry_Gate_DTM <= @toDate`;
-            request.input("toDate", toDate);
+        if (entryToDate) {
+            query += ` AND a.Entry_Gate_DTM <= @entryToDate`;
+            countQuery += ` AND a.Entry_Gate_DTM <= @entryToDate`;
+            request.input("entryToDate", entryToDate);
         }
-    } else if (transactionType === "exit-only") {
-        if (fromDate) {
-            query += ` AND a.Exit_Gate_DTM >= @fromDate`;
-            countQuery += ` AND a.Exit_Gate_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+        if (exitFromDate) {
+            query += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
+            countQuery += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
+            request.input("exitFromDate", exitFromDate);
         }
-        if (toDate) {
-            query += ` AND a.Exit_Gate_DTM <= @toDate`;
-            countQuery += ` AND a.Exit_Gate_DTM <= @toDate`;
-            request.input("toDate", toDate);
+        if (exitToDate) {
+            query += ` AND a.Exit_Gate_DTM <= @exitToDate`;
+            countQuery += ` AND a.Exit_Gate_DTM <= @exitToDate`;
+            request.input("exitToDate", exitToDate);
         }
-    } else if (transactionType === "entry-exit") {
-        if (fromDate) {
-            query += ` AND a.Entry_Gate_DTM >= @fromDate AND a.Exit_Gate_DTM >= @fromDate`;
-            countQuery += ` AND a.Entry_Gate_DTM >= @fromDate AND a.Exit_Gate_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+    } else if (isEntry) {
+        if (entryFromDate) {
+            query += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
+            countQuery += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
+            request.input("entryFromDate", entryFromDate);
         }
-        if (toDate) {
-            query += ` AND a.Entry_Gate_DTM <= @toDate AND a.Exit_Gate_DTM <= @toDate`;
-            countQuery += ` AND a.Entry_Gate_DTM <= @toDate AND a.Exit_Gate_DTM <= @toDate`;
-            request.input("toDate", toDate);
+        if (entryToDate) {
+            query += ` AND a.Entry_Gate_DTM <= @entryToDate`;
+            countQuery += ` AND a.Entry_Gate_DTM <= @entryToDate`;
+            request.input("entryToDate", entryToDate);
         }
-    } else {
-        if (fromDate) {
-            query += ` AND a.SQL_DTM >= @fromDate`;
-            countQuery += ` AND a.SQL_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+    } else if (isExit) {
+        if (exitFromDate) {
+            query += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
+            countQuery += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
+            request.input("exitFromDate", exitFromDate);
         }
-        if (toDate) {
-            query += ` AND a.SQL_DTM <= @toDate`;
-            countQuery += ` AND a.SQL_DTM <= @toDate`;
-            request.input("toDate", toDate);
+        if (exitToDate) {
+            query += ` AND a.Exit_Gate_DTM <= @exitToDate`;
+            countQuery += ` AND a.Exit_Gate_DTM <= @exitToDate`;
+            request.input("exitToDate", exitToDate);
         }
     }
 
@@ -165,6 +176,12 @@ const getTransactionReport = asyncHandler(async (req: Request, res: Response) =>
         request.input("ticketNo", `%${ticketNo}%`);
     }
 
+    if (paymentType && process.env.TRANSACTION_TYPE !== 'false') {
+        query += ` AND a.Transaction_Type = @paymentType`;
+        countQuery += ` AND a.Transaction_Type = @paymentType`;
+        request.input("paymentType", paymentType);
+    }
+
     const pageNum = parseInt(page as string, 10) || 1;
     const limitNum = parseInt(limit as string, 10) || 10;
     const offset = (pageNum - 1) * limitNum;
@@ -189,14 +206,25 @@ const getTransactionReport = asyncHandler(async (req: Request, res: Response) =>
 
     const countRequest = pool.request();
     countRequest.input("agencyId", agencyId);
-    if (fromDate) countRequest.input("fromDate", fromDate);
-    if (toDate) countRequest.input("toDate", toDate);
+    if (isEntry && isExit) {
+        if (entryFromDate) countRequest.input("entryFromDate", entryFromDate);
+        if (entryToDate) countRequest.input("entryToDate", entryToDate);
+        if (exitFromDate) countRequest.input("exitFromDate", exitFromDate);
+        if (exitToDate) countRequest.input("exitToDate", exitToDate);
+    } else if (isEntry) {
+        if (entryFromDate) countRequest.input("entryFromDate", entryFromDate);
+        if (entryToDate) countRequest.input("entryToDate", entryToDate);
+    } else if (isExit) {
+        if (exitFromDate) countRequest.input("exitFromDate", exitFromDate);
+        if (exitToDate) countRequest.input("exitToDate", exitToDate);
+    }
     if (entryGate) countRequest.input("entryGate", entryGate);
     if (exitGate) countRequest.input("exitGate", exitGate);
     if (vehicleType) countRequest.input("vehicleType", vehicleType);
     if (operator) countRequest.input("operator", operator);
     if (vehicleNo) countRequest.input("vehicleNo", `%${vehicleNo}%`);
     if (ticketNo) countRequest.input("ticketNo", `%${ticketNo}%`);
+    if (paymentType && process.env.TRANSACTION_TYPE !== 'false') countRequest.input("paymentType", paymentType);
 
     const [dataResult, countResult] = await Promise.all([
         request.query(query),
@@ -225,19 +253,31 @@ const getTransactionReport = asyncHandler(async (req: Request, res: Response) =>
 
 const getGateWiseCollectionReport = asyncHandler(async (req: Request, res: Response) => {
     const {
-        fromDate,
-        toDate,
+        entryChecked,
+        exitChecked,
+        entryFromDate: rawEntryFromDate,
+        entryToDate: rawEntryToDate,
+        exitFromDate: rawExitFromDate,
+        exitToDate: rawExitToDate,
         entryGate,
         exitGate,
         vehicleType,
         operator,
         vehicleNo,
         ticketNo,
-        transactionType,
+        paymentType,
         agencyId = 1,
         page = 1,
         limit = 5,
     } = req.query;
+
+    const isEntry = entryChecked === "true";
+    const isExit = exitChecked === "true";
+
+    const entryFromDate = helperFunctions.parseToLocalSQLDate(rawEntryFromDate as string);
+    const entryToDate = helperFunctions.parseToLocalSQLDate(rawEntryToDate as string);
+    const exitFromDate = helperFunctions.parseToLocalSQLDate(rawExitFromDate as string);
+    const exitToDate = helperFunctions.parseToLocalSQLDate(rawExitToDate as string);
 
     const pool = await poolPromise;
     const request = pool.request();
@@ -253,41 +293,40 @@ const getGateWiseCollectionReport = asyncHandler(async (req: Request, res: Respo
 
     request.input("agencyId", agencyId);
 
-    if (transactionType === "entry-only") {
-        if (fromDate) {
-            filterClause += ` AND a.Entry_Gate_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+    if (isEntry && isExit) {
+        if (entryFromDate) {
+            filterClause += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
+            request.input("entryFromDate", entryFromDate);
         }
-        if (toDate) {
-            filterClause += ` AND a.Entry_Gate_DTM <= @toDate`;
-            request.input("toDate", toDate);
+        if (entryToDate) {
+            filterClause += ` AND a.Entry_Gate_DTM <= @entryToDate`;
+            request.input("entryToDate", entryToDate);
         }
-    } else if (transactionType === "exit-only") {
-        if (fromDate) {
-            filterClause += ` AND a.Exit_Gate_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+        if (exitFromDate) {
+            filterClause += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
+            request.input("exitFromDate", exitFromDate);
         }
-        if (toDate) {
-            filterClause += ` AND a.Exit_Gate_DTM <= @toDate`;
-            request.input("toDate", toDate);
+        if (exitToDate) {
+            filterClause += ` AND a.Exit_Gate_DTM <= @exitToDate`;
+            request.input("exitToDate", exitToDate);
         }
-    } else if (transactionType === "entry-exit") {
-        if (fromDate) {
-            filterClause += ` AND a.Entry_Gate_DTM >= @fromDate AND a.Exit_Gate_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+    } else if (isEntry) {
+        if (entryFromDate) {
+            filterClause += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
+            request.input("entryFromDate", entryFromDate);
         }
-        if (toDate) {
-            filterClause += ` AND a.Entry_Gate_DTM <= @toDate AND a.Exit_Gate_DTM <= @toDate`;
-            request.input("toDate", toDate);
+        if (entryToDate) {
+            filterClause += ` AND a.Entry_Gate_DTM <= @entryToDate`;
+            request.input("entryToDate", entryToDate);
         }
-    } else {
-        if (fromDate) {
-            filterClause += ` AND a.SQL_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+    } else if (isExit) {
+        if (exitFromDate) {
+            filterClause += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
+            request.input("exitFromDate", exitFromDate);
         }
-        if (toDate) {
-            filterClause += ` AND a.SQL_DTM <= @toDate`;
-            request.input("toDate", toDate);
+        if (exitToDate) {
+            filterClause += ` AND a.Exit_Gate_DTM <= @exitToDate`;
+            request.input("exitToDate", exitToDate);
         }
     }
 
@@ -319,6 +358,11 @@ const getGateWiseCollectionReport = asyncHandler(async (req: Request, res: Respo
     if (ticketNo) {
         filterClause += ` AND a.Transaction_ID LIKE @ticketNo`;
         request.input("ticketNo", `%${ticketNo}%`);
+    }
+
+    if (paymentType && process.env.TRANSACTION_TYPE !== 'false') {
+        filterClause += ` AND a.Transaction_Type = @paymentType`;
+        request.input("paymentType", paymentType);
     }
 
     // 1. Get total count of unique dates
@@ -368,14 +412,25 @@ const getGateWiseCollectionReport = asyncHandler(async (req: Request, res: Respo
     // 3. Get transactions for the targeted dates
     const dataRequest = pool.request();
     dataRequest.input("agencyId", agencyId);
-    if (fromDate) dataRequest.input("fromDate", fromDate);
-    if (toDate) dataRequest.input("toDate", toDate);
+    if (isEntry && isExit) {
+        if (entryFromDate) dataRequest.input("entryFromDate", entryFromDate);
+        if (entryToDate) dataRequest.input("entryToDate", entryToDate);
+        if (exitFromDate) dataRequest.input("exitFromDate", exitFromDate);
+        if (exitToDate) dataRequest.input("exitToDate", exitToDate);
+    } else if (isEntry) {
+        if (entryFromDate) dataRequest.input("entryFromDate", entryFromDate);
+        if (entryToDate) dataRequest.input("entryToDate", entryToDate);
+    } else if (isExit) {
+        if (exitFromDate) dataRequest.input("exitFromDate", exitFromDate);
+        if (exitToDate) dataRequest.input("exitToDate", exitToDate);
+    }
     if (entryGate) dataRequest.input("entryGate", entryGate);
     if (exitGate) dataRequest.input("exitGate", exitGate);
     if (vehicleType) dataRequest.input("vehicleType", vehicleType);
     if (operator) dataRequest.input("operator", operator);
     if (vehicleNo) dataRequest.input("vehicleNo", `%${vehicleNo}%`);
     if (ticketNo) dataRequest.input("ticketNo", `%${ticketNo}%`);
+    if (paymentType && process.env.TRANSACTION_TYPE !== 'false') dataRequest.input("paymentType", paymentType);
 
     // We can't easily pass an array to SQL, so we'll use a dynamic IN clause or just filter by date range
     // Since we have the min and max date from our paginated list, we can filter by that range
@@ -398,6 +453,7 @@ const getGateWiseCollectionReport = asyncHandler(async (req: Request, res: Respo
             a.[Night_Amount],
             (ISNULL(a.[C_GST_Amount], 0) + ISNULL(a.[S_GST_Amount], 0)) AS Tax_Amount,
             a.[Total_Amount],
+            ${process.env.TRANSACTION_TYPE !== 'false' ? 'a.[Transaction_Type]' : 'NULL AS [Transaction_Type]'},
             u.[User_Name] AS Operator_Name
         FROM [Data_Transaction] a
         LEFT JOIN [Master_Vehicle] b ON a.Vehicle_ID = b.Vehicle_ID AND a.Agency_ID = b.Agency_ID
@@ -427,19 +483,31 @@ const getGateWiseCollectionReport = asyncHandler(async (req: Request, res: Respo
 
 const getGateWiseSummaryReport = asyncHandler(async (req: Request, res: Response) => {
     const {
-        fromDate,
-        toDate,
+        entryChecked,
+        exitChecked,
+        entryFromDate: rawEntryFromDate,
+        entryToDate: rawEntryToDate,
+        exitFromDate: rawExitFromDate,
+        exitToDate: rawExitToDate,
         entryGate,
         exitGate,
         vehicleType,
         operator,
         vehicleNo,
         ticketNo,
-        transactionType,
+        paymentType,
         agencyId = 1,
         page = 1,
         limit = 5,
     } = req.query;
+
+    const isEntry = entryChecked === "true";
+    const isExit = exitChecked === "true";
+
+    const entryFromDate = helperFunctions.parseToLocalSQLDate(rawEntryFromDate as string);
+    const entryToDate = helperFunctions.parseToLocalSQLDate(rawEntryToDate as string);
+    const exitFromDate = helperFunctions.parseToLocalSQLDate(rawExitFromDate as string);
+    const exitToDate = helperFunctions.parseToLocalSQLDate(rawExitToDate as string);
 
     const pool = await poolPromise;
     const request = pool.request();
@@ -455,41 +523,40 @@ const getGateWiseSummaryReport = asyncHandler(async (req: Request, res: Response
 
     request.input("agencyId", agencyId);
 
-    if (transactionType === "entry-only") {
-        if (fromDate) {
-            filterClause += ` AND a.Entry_Gate_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+    if (isEntry && isExit) {
+        if (entryFromDate) {
+            filterClause += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
+            request.input("entryFromDate", entryFromDate);
         }
-        if (toDate) {
-            filterClause += ` AND a.Entry_Gate_DTM <= @toDate`;
-            request.input("toDate", toDate);
+        if (entryToDate) {
+            filterClause += ` AND a.Entry_Gate_DTM <= @entryToDate`;
+            request.input("entryToDate", entryToDate);
         }
-    } else if (transactionType === "exit-only") {
-        if (fromDate) {
-            filterClause += ` AND a.Exit_Gate_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+        if (exitFromDate) {
+            filterClause += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
+            request.input("exitFromDate", exitFromDate);
         }
-        if (toDate) {
-            filterClause += ` AND a.Exit_Gate_DTM <= @toDate`;
-            request.input("toDate", toDate);
+        if (exitToDate) {
+            filterClause += ` AND a.Exit_Gate_DTM <= @exitToDate`;
+            request.input("exitToDate", exitToDate);
         }
-    } else if (transactionType === "entry-exit") {
-        if (fromDate) {
-            filterClause += ` AND a.Entry_Gate_DTM >= @fromDate AND a.Exit_Gate_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+    } else if (isEntry) {
+        if (entryFromDate) {
+            filterClause += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
+            request.input("entryFromDate", entryFromDate);
         }
-        if (toDate) {
-            filterClause += ` AND a.Entry_Gate_DTM <= @toDate AND a.Exit_Gate_DTM <= @toDate`;
-            request.input("toDate", toDate);
+        if (entryToDate) {
+            filterClause += ` AND a.Entry_Gate_DTM <= @entryToDate`;
+            request.input("entryToDate", entryToDate);
         }
-    } else {
-        if (fromDate) {
-            filterClause += ` AND a.SQL_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+    } else if (isExit) {
+        if (exitFromDate) {
+            filterClause += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
+            request.input("exitFromDate", exitFromDate);
         }
-        if (toDate) {
-            filterClause += ` AND a.SQL_DTM <= @toDate`;
-            request.input("toDate", toDate);
+        if (exitToDate) {
+            filterClause += ` AND a.Exit_Gate_DTM <= @exitToDate`;
+            request.input("exitToDate", exitToDate);
         }
     }
 
@@ -521,6 +588,11 @@ const getGateWiseSummaryReport = asyncHandler(async (req: Request, res: Response
     if (ticketNo) {
         filterClause += ` AND a.Transaction_ID LIKE @ticketNo`;
         request.input("ticketNo", `%${ticketNo}%`);
+    }
+
+    if (paymentType && process.env.TRANSACTION_TYPE !== 'false') {
+        filterClause += ` AND a.Transaction_Type = @paymentType`;
+        request.input("paymentType", paymentType);
     }
 
     // 1. Get total count of unique dates
@@ -570,14 +642,25 @@ const getGateWiseSummaryReport = asyncHandler(async (req: Request, res: Response
     // 3. Get transactions for the targeted dates
     const dataRequest = pool.request();
     dataRequest.input("agencyId", agencyId);
-    if (fromDate) dataRequest.input("fromDate", fromDate);
-    if (toDate) dataRequest.input("toDate", toDate);
+    if (isEntry && isExit) {
+        if (entryFromDate) dataRequest.input("entryFromDate", entryFromDate);
+        if (entryToDate) dataRequest.input("entryToDate", entryToDate);
+        if (exitFromDate) dataRequest.input("exitFromDate", exitFromDate);
+        if (exitToDate) dataRequest.input("exitToDate", exitToDate);
+    } else if (isEntry) {
+        if (entryFromDate) dataRequest.input("entryFromDate", entryFromDate);
+        if (entryToDate) dataRequest.input("entryToDate", entryToDate);
+    } else if (isExit) {
+        if (exitFromDate) dataRequest.input("exitFromDate", exitFromDate);
+        if (exitToDate) dataRequest.input("exitToDate", exitToDate);
+    }
     if (entryGate) dataRequest.input("entryGate", entryGate);
     if (exitGate) dataRequest.input("exitGate", exitGate);
     if (vehicleType) dataRequest.input("vehicleType", vehicleType);
     if (operator) dataRequest.input("operator", operator);
     if (vehicleNo) dataRequest.input("vehicleNo", `%${vehicleNo}%`);
     if (ticketNo) dataRequest.input("ticketNo", `%${ticketNo}%`);
+    if (paymentType && process.env.TRANSACTION_TYPE !== 'false') dataRequest.input("paymentType", paymentType);
 
     const minDate = targetDates[0];
     const maxDate = targetDates[targetDates.length - 1];
@@ -600,6 +683,7 @@ const getGateWiseSummaryReport = asyncHandler(async (req: Request, res: Response
             (ISNULL(a.[C_GST_Amount], 0) + ISNULL(a.[S_GST_Amount], 0)) AS Tax_Amount,
             a.[Round_Off],
             a.[Total_Amount],
+            ${process.env.TRANSACTION_TYPE !== 'false' ? 'a.[Transaction_Type]' : 'NULL AS [Transaction_Type]'},
             u.[User_Name] AS Operator_Name
         FROM [Data_Transaction] a
         LEFT JOIN [Master_Vehicle] b ON a.Vehicle_ID = b.Vehicle_ID AND a.Agency_ID = b.Agency_ID
@@ -626,7 +710,6 @@ const getGateWiseSummaryReport = asyncHandler(async (req: Request, res: Response
         "Gate wise summary report fetched successfully"
     ).send(res);
 });
-
 
 const getComputerStatusReport = asyncHandler(async (req: Request, res: Response) => {
     const {
@@ -826,8 +909,8 @@ const getGateStatusReport = asyncHandler(async (req: Request, res: Response) => 
 
 const getGateUserReport = asyncHandler(async (req: Request, res: Response) => {
     const {
-        fromDate,
-        toDate,
+        fromDate: rawFromDate,
+        toDate: rawToDate,
         gate,
         operator,
         transactionType,
@@ -837,6 +920,9 @@ const getGateUserReport = asyncHandler(async (req: Request, res: Response) => {
         sortBy = "LogIn_DTM",
         sortOrder = "DESC",
     } = req.query;
+
+    const fromDate = helperFunctions.parseToLocalSQLDate(rawFromDate as string);
+    const toDate = helperFunctions.parseToLocalSQLDate(rawToDate as string);
 
     const pool = await poolPromise;
     const request = pool.request();
@@ -896,14 +982,18 @@ const getGateUserReport = asyncHandler(async (req: Request, res: Response) => {
             request.input("toDate", toDate);
         }
     } else if (transactionType === "entry-exit") {
-        if (fromDate) {
-            query += ` AND lg.LogIn_DTM >= @fromDate AND lg.LogOut_DTM >= @fromDate`;
-            countQuery += ` AND lg.LogIn_DTM >= @fromDate AND lg.LogOut_DTM >= @fromDate`;
+        if (fromDate && toDate) {
+            query += ` AND ((lg.LogIn_DTM >= @fromDate AND lg.LogIn_DTM <= @toDate) OR (lg.LogOut_DTM >= @fromDate AND lg.LogOut_DTM <= @toDate))`;
+            countQuery += ` AND ((lg.LogIn_DTM >= @fromDate AND lg.LogIn_DTM <= @toDate) OR (lg.LogOut_DTM >= @fromDate AND lg.LogOut_DTM <= @toDate))`;
             request.input("fromDate", fromDate);
-        }
-        if (toDate) {
-            query += ` AND lg.LogIn_DTM <= @toDate AND lg.LogOut_DTM <= @toDate`;
-            countQuery += ` AND lg.LogIn_DTM <= @toDate AND lg.LogOut_DTM <= @toDate`;
+            request.input("toDate", toDate);
+        } else if (fromDate) {
+            query += ` AND (lg.LogIn_DTM >= @fromDate OR lg.LogOut_DTM >= @fromDate)`;
+            countQuery += ` AND (lg.LogIn_DTM >= @fromDate OR lg.LogOut_DTM >= @fromDate)`;
+            request.input("fromDate", fromDate);
+        } else if (toDate) {
+            query += ` AND (lg.LogIn_DTM <= @toDate OR lg.LogOut_DTM <= @toDate)`;
+            countQuery += ` AND (lg.LogIn_DTM <= @toDate OR lg.LogOut_DTM <= @toDate)`;
             request.input("toDate", toDate);
         }
     } else {
@@ -987,8 +1077,8 @@ const getGateUserReport = asyncHandler(async (req: Request, res: Response) => {
 
 const getComputerUserReport = asyncHandler(async (req: Request, res: Response) => {
     const {
-        fromDate,
-        toDate,
+        fromDate: rawFromDate,
+        toDate: rawToDate,
         computer,
         operator,
         transactionType,
@@ -998,6 +1088,9 @@ const getComputerUserReport = asyncHandler(async (req: Request, res: Response) =
         sortBy = "LogIn_DTM",
         sortOrder = "DESC",
     } = req.query;
+
+    const fromDate = helperFunctions.parseToLocalSQLDate(rawFromDate as string);
+    const toDate = helperFunctions.parseToLocalSQLDate(rawToDate as string);
 
     const pool = await poolPromise;
     const request = pool.request();
@@ -1059,14 +1152,18 @@ const getComputerUserReport = asyncHandler(async (req: Request, res: Response) =
             request.input("toDate", toDate);
         }
     } else if (transactionType === "entry-exit") {
-        if (fromDate) {
-            query += ` AND lg.LogIn_DTM >= @fromDate AND lg.LogOut_DTM >= @fromDate`;
-            countQuery += ` AND lg.LogIn_DTM >= @fromDate AND lg.LogOut_DTM >= @fromDate`;
+        if (fromDate && toDate) {
+            query += ` AND ((lg.LogIn_DTM >= @fromDate AND lg.LogIn_DTM <= @toDate) OR (lg.LogOut_DTM >= @fromDate AND lg.LogOut_DTM <= @toDate))`;
+            countQuery += ` AND ((lg.LogIn_DTM >= @fromDate AND lg.LogIn_DTM <= @toDate) OR (lg.LogOut_DTM >= @fromDate AND lg.LogOut_DTM <= @toDate))`;
             request.input("fromDate", fromDate);
-        }
-        if (toDate) {
-            query += ` AND lg.LogIn_DTM <= @toDate AND lg.LogOut_DTM <= @toDate`;
-            countQuery += ` AND lg.LogIn_DTM <= @toDate AND lg.LogOut_DTM <= @toDate`;
+            request.input("toDate", toDate);
+        } else if (fromDate) {
+            query += ` AND (lg.LogIn_DTM >= @fromDate OR lg.LogOut_DTM >= @fromDate)`;
+            countQuery += ` AND (lg.LogIn_DTM >= @fromDate OR lg.LogOut_DTM >= @fromDate)`;
+            request.input("fromDate", fromDate);
+        } else if (toDate) {
+            query += ` AND (lg.LogIn_DTM <= @toDate OR lg.LogOut_DTM <= @toDate)`;
+            countQuery += ` AND (lg.LogIn_DTM <= @toDate OR lg.LogOut_DTM <= @toDate)`;
             request.input("toDate", toDate);
         }
     } else {
@@ -1155,16 +1252,20 @@ const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
 
     let dateFilter = "CAST(a.SQL_DTM AS DATE) = CAST(GETDATE() AS DATE)";
     let dateFilterNoAlias = "CAST(SQL_DTM AS DATE) = CAST(GETDATE() AS DATE)";
-    let weekFilter = "a.SQL_DTM >= CAST(DATEADD(day, -6, GETDATE()) AS DATE) AND CAST(a.SQL_DTM AS DATE) <= CAST(GETDATE() AS DATE)";
-    let weekFilterNoAlias = "SQL_DTM >= CAST(DATEADD(day, -6, GETDATE()) AS DATE) AND CAST(SQL_DTM AS DATE) <= CAST(GETDATE() AS DATE)";
+    let weekFilter =
+        "a.SQL_DTM >= CAST(DATEADD(day, -6, GETDATE()) AS DATE) AND CAST(a.SQL_DTM AS DATE) <= CAST(GETDATE() AS DATE)";
+    let weekFilterNoAlias =
+        "SQL_DTM >= CAST(DATEADD(day, -6, GETDATE()) AS DATE) AND CAST(SQL_DTM AS DATE) <= CAST(GETDATE() AS DATE)";
     let recentFilter = "";
 
     if (testDate) {
         request.input("targetDate", testDate);
         dateFilter = "CAST(a.SQL_DTM AS DATE) = CAST(@targetDate AS DATE)";
         dateFilterNoAlias = "CAST(SQL_DTM AS DATE) = CAST(@targetDate AS DATE)";
-        weekFilter = "a.SQL_DTM >= CAST(DATEADD(day, -6, @targetDate) AS DATE) AND CAST(a.SQL_DTM AS DATE) <= CAST(@targetDate AS DATE)";
-        weekFilterNoAlias = "SQL_DTM >= CAST(DATEADD(day, -6, @targetDate) AS DATE) AND CAST(SQL_DTM AS DATE) <= CAST(@targetDate AS DATE)";
+        weekFilter =
+            "a.SQL_DTM >= CAST(DATEADD(day, -6, @targetDate) AS DATE) AND CAST(a.SQL_DTM AS DATE) <= CAST(@targetDate AS DATE)";
+        weekFilterNoAlias =
+            "SQL_DTM >= CAST(DATEADD(day, -6, @targetDate) AS DATE) AND CAST(SQL_DTM AS DATE) <= CAST(@targetDate AS DATE)";
         recentFilter = "AND CAST(a.SQL_DTM AS DATE) <= CAST(@targetDate AS DATE)";
     }
 
@@ -1186,6 +1287,14 @@ const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
         SELECT COUNT(*) as activeComputers
         FROM [Master_Computer]
         WHERE Agency_ID = @agencyId AND IsActive = 1;
+
+        -- Manual open transactions count
+        SELECT COUNT(*) as manualOpen
+        FROM [Data_Transaction]
+        WHERE 
+            Agency_ID = @agencyId 
+            AND Transaction_Type = 'manual open' 
+            AND ${dateFilterNoAlias};
 
         -- 4. Last 7 days stats
         SELECT 
@@ -1254,56 +1363,58 @@ const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
         todayStatsResult,
         activeGatesResult,
         activeComputersResult,
+        manualOpenResult,
         weeklyStatsResult,
         recentTransactionsResult,
         vehicleStatsResult,
         vehicleTrendResult,
-        gateStatsResult
+        gateStatsResult,
     ] = result.recordsets;
 
     const todayStats = todayStatsResult[0] || { totalTransactions: 0, totalRevenue: 0 };
-    
+
     // Process vehicle trend data
     const rawVehicleTrend = vehicleTrendResult;
     const vehicleTrendMap = new Map();
     const vehicleTypes = new Set();
-    
+
     rawVehicleTrend.forEach((row: any) => {
         // Create a sortable string like "2021-11-04"
         const dateObj = new Date(row.date);
-        const dateStr = dateObj.toISOString().split('T')[0];
-        
+        const dateStr = dateObj.toISOString().split("T")[0];
+
         if (!vehicleTrendMap.has(dateStr)) {
             vehicleTrendMap.set(dateStr, { date: dateObj });
         }
-        
+
         const entry = vehicleTrendMap.get(dateStr);
         entry[row.vehicleType] = Number(row.count);
         vehicleTypes.add(row.vehicleType);
     });
-    
+
     const data = {
         todayTransactions: Number(todayStats.totalTransactions) || 0,
         todayRevenue: Number(todayStats.totalRevenue) || 0,
         activeGates: Number(activeGatesResult[0]?.activeGates) || 0,
         activeComputers: Number(activeComputersResult[0]?.activeComputers) || 0,
+        manualOpen: Number(manualOpenResult[0]?.manualOpen) || 0,
         weeklyStats: weeklyStatsResult.map((row: any) => ({
             ...row,
             transactions: Number(row.transactions) || 0,
-            revenue: Number(row.revenue) || 0
+            revenue: Number(row.revenue) || 0,
         })),
         recentTransactions: recentTransactionsResult,
         vehicleStats: vehicleStatsResult.map((row: any) => ({
             vehicleType: row.vehicleType,
-            count: Number(row.count) || 0
+            count: Number(row.count) || 0,
         })),
         vehicleTrend: Array.from(vehicleTrendMap.values()),
         vehicleTypes: Array.from(vehicleTypes),
         gateStats: gateStatsResult.map((row: any) => ({
             gateName: row.gateName,
             collection: Number(row.collection) || 0,
-            transactions: Number(row.transactions) || 0
-        }))
+            transactions: Number(row.transactions) || 0,
+        })),
     };
 
     new ApiResponse(200, data, "Dashboard stats fetched successfully").send(res);
@@ -1318,5 +1429,4 @@ export {
     getGateUserReport,
     getComputerUserReport,
     getDashboardStats,
-
 };

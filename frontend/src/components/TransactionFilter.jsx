@@ -2,7 +2,6 @@ import { useContext, useState } from "react";
 import { Timepicker } from "timepicker-ui-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { Input } from "./ui/input";
-import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
 import { Calendar } from "./ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { Button } from "./ui/button";
@@ -23,6 +22,8 @@ const TransactionFilter = ({
     showVehicleType = true,
     showVehicleNo = true,
     showTicketNo = true,
+    showPaymentType = true,
+    showTransactionTypeCheckboxes = true,
 }) => {
     const { users, vehicles, gates, computers } = useContext(Context);
     const [isOpen, setIsOpen] = useState(true);
@@ -83,9 +84,31 @@ const TransactionFilter = ({
                         className="overflow-hidden"
                     >
                         <div className="p-2 flex flex-col items-center">
-                            <div className="flex gap-1 w-full mb-3 justify-center">
+                            {showTransactionTypeCheckboxes && (
+                                <div className="flex w-full mb-4 justify-center gap-6">
+                                    <label className="flex items-center gap-2 cursor-pointer">
+                                        <input
+                                            type="checkbox"
+                                            checked={value.entryChecked}
+                                            onChange={(e) => handleInputChange("entryChecked", e.target.checked)}
+                                            className="w-4 h-4 cursor-pointer accent-primary"
+                                        />
+                                        <span className="text-sm font-bold text-muted-foreground uppercase tracking-wider">Entry</span>
+                                    </label>
+                                    <label className="flex items-center gap-2 cursor-pointer">
+                                        <input
+                                            type="checkbox"
+                                            checked={value.exitChecked}
+                                            onChange={(e) => handleInputChange("exitChecked", e.target.checked)}
+                                            className="w-4 h-4 cursor-pointer accent-primary"
+                                        />
+                                        <span className="text-sm font-bold text-muted-foreground uppercase tracking-wider">Exit</span>
+                                    </label>
+                                </div>
+                            )}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4 w-full mb-3 px-2">
                                 {(showEntryGate || showExitGate) && (
-                                    <div className="w-1/5 flex flex-col gap-3">
+                                    <div className="flex-1 flex flex-col gap-3">
                                         {showEntryGate && (
                                             <div className="flex flex-col gap-1.5">
                                                 <label className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground ml-1">
@@ -145,7 +168,7 @@ const TransactionFilter = ({
                                         )}
                                     </div>
                                 )}
-                                <div className="w-1/5 flex flex-col gap-3">
+                                <div className="flex-1 flex flex-col gap-3">
                                     {showVehicleType && (
                                         <div className="flex flex-col gap-1.5">
                                             <label className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground ml-1">
@@ -261,7 +284,7 @@ const TransactionFilter = ({
                                     </div>
                                 </div>
                                 {(showVehicleNo || showTicketNo) && (
-                                    <div className="w-1/5 flex flex-col gap-3">
+                                    <div className="flex-1 flex flex-col gap-3">
                                         {showVehicleNo && (
                                             <div className="flex flex-col gap-1.5">
                                                 <label className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground ml-1">
@@ -300,225 +323,274 @@ const TransactionFilter = ({
                                         )}
                                     </div>
                                 )}
-
-                                <div className="w-1/5 flex flex-col gap-3">
-                                    <div className="flex flex-col gap-2">
-                                        <label className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground ml-1">
-                                            Transaction type
-                                        </label>
-                                        <RadioGroup
-                                            value={value.transactionType}
-                                            onValueChange={(val) =>
-                                                handleInputChange("transactionType", val)
-                                            }
-                                            className="flex flex-col gap-2 ml-1"
-                                        >
-                                            <div className="flex items-center gap-2">
-                                                <RadioGroupItem
-                                                    value="entry-only"
-                                                    id="entry-only"
-                                                />
-                                                <label
-                                                    htmlFor="entry-only"
-                                                    className="text-xs font-medium cursor-pointer"
-                                                >
-                                                    Entry only
-                                                </label>
-                                            </div>
-                                            <div className="flex items-center gap-2">
-                                                <RadioGroupItem value="exit-only" id="exit-only" />
-                                                <label
-                                                    htmlFor="exit-only"
-                                                    className="text-xs font-medium cursor-pointer"
-                                                >
-                                                    Exit only
-                                                </label>
-                                            </div>
-                                            <div className="flex items-center gap-2">
-                                                <RadioGroupItem
-                                                    value="entry-exit"
-                                                    id="entry-exit"
-                                                />
-                                                <label
-                                                    htmlFor="entry-exit"
-                                                    className="text-xs font-medium cursor-pointer"
-                                                >
-                                                    Entry and Exit
-                                                </label>
-                                            </div>
-                                        </RadioGroup>
-                                    </div>
-                                </div>
-
-                                <div className="w-1/5 flex flex-col gap-3">
-                                    <div className="flex flex-col gap-1.5">
-                                        <label className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground ml-1">
-                                            From
-                                        </label>
-                                        <Popover modal={false}>
-                                            <PopoverTrigger asChild>
-                                                <Button
-                                                    variant="outline"
-                                                    className="h-9 w-full justify-start text-left font-normal rounded-sm bg-background border-input"
-                                                >
-                                                    <CalendarIcon className="mr-2 h-4 w-4 opacity-50" />
-                                                    {value.fromDate ? (
-                                                        format(value.fromDate, "dd/MM/yyyy HH:mm")
-                                                    ) : (
-                                                        <span>Pick a date</span>
-                                                    )}
-                                                </Button>
-                                            </PopoverTrigger>
-                                            <PopoverContent
-                                                className="w-auto p-0"
-                                                align="start"
-                                                onInteractOutside={(e) => {
-                                                    const target = e.target;
-                                                    if (
-                                                        target instanceof Element &&
-                                                        (target.closest(".tp-ui-modal") ||
-                                                            target.closest(".tp-ui-wrapper"))
-                                                    ) {
-                                                        e.preventDefault();
-                                                    }
-                                                }}
-                                                onFocusOutside={(e) => {
-                                                    const target = e.target;
-                                                    if (
-                                                        target instanceof Element &&
-                                                        (target.closest(".tp-ui-modal") ||
-                                                            target.closest(".tp-ui-wrapper"))
-                                                    ) {
-                                                        e.preventDefault();
-                                                    }
-                                                }}
+                                {showPaymentType && (
+                                    <div className="flex-1 flex flex-col gap-3">
+                                        <div className="flex flex-col gap-1.5">
+                                            <label className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground ml-1">
+                                                Transaction type
+                                            </label>
+                                            <Select
+                                                value={value.paymentType}
+                                                onValueChange={(val) =>
+                                                    handleInputChange("paymentType", val)
+                                                }
                                             >
-                                                <Calendar
-                                                    mode="single"
-                                                    captionLayout="dropdown"
-                                                    selected={value.fromDate}
-                                                    onSelect={(date) => {
-                                                        if (date)
-                                                            handleDateChange("fromDate", date);
-                                                    }}
-                                                    startMonth={startMonth}
-                                                    endMonth={endMonth}
-                                                />
-                                                <div className="p-3 border-t">
-                                                    <Timepicker
-                                                        onConfirm={(data) =>
-                                                            handleTimeChange("fromDate", data)
-                                                        }
-                                                        options={{
-                                                            clock: {
-                                                                type: "12h",
-                                                            },
-                                                            ui: {
-                                                                enableSwitchIcon: true,
-                                                            },
-                                                        }}
-                                                        className="flex h-8 w-full rounded-sm border border-input bg-background px-3 py-1 text-xs shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-                                                        value={
-                                                            value.fromDate
-                                                                ? format(value.fromDate, "hh:mm a")
-                                                                : ""
-                                                        }
-                                                        readOnly
-                                                        children={undefined}
-                                                    />
-                                                </div>
-                                            </PopoverContent>
-                                        </Popover>
-                                    </div>
-
-                                    <div className="flex flex-col gap-1.5">
-                                        <label className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground ml-1">
-                                            To
-                                        </label>
-                                        <Popover modal={false}>
-                                            <PopoverTrigger asChild>
-                                                <Button
-                                                    variant="outline"
-                                                    className="h-9 w-full justify-start text-left font-normal rounded-sm bg-background border-input"
-                                                >
-                                                    <CalendarIcon className="mr-2 h-4 w-4 opacity-50" />
-                                                    {value.toDate ? (
-                                                        format(value.toDate, "dd/MM/yyyy HH:mm")
-                                                    ) : (
-                                                        <span>Pick a date</span>
-                                                    )}
-                                                </Button>
-                                            </PopoverTrigger>
-                                            <PopoverContent
-                                                className="w-auto p-0"
-                                                align="start"
-                                                onInteractOutside={(e) => {
-                                                    const target = e.target;
-                                                    if (
-                                                        target instanceof Element &&
-                                                        (target.closest(".tp-ui-modal") ||
-                                                            target.closest(".tp-ui-wrapper"))
-                                                    ) {
-                                                        e.preventDefault();
-                                                    }
-                                                }}
-                                                onFocusOutside={(e) => {
-                                                    const target = e.target;
-                                                    if (
-                                                        target instanceof Element &&
-                                                        (target.closest(".tp-ui-modal") ||
-                                                            target.closest(".tp-ui-wrapper"))
-                                                    ) {
-                                                        e.preventDefault();
-                                                    }
-                                                }}
-                                            >
-                                                <Calendar
-                                                    mode="single"
-                                                    captionLayout="dropdown"
-                                                    selected={value.toDate}
-                                                    onSelect={(date) => {
-                                                        if (date) handleDateChange("toDate", date);
-                                                    }}
-                                                    startMonth={startMonth}
-                                                    endMonth={endMonth}
-                                                />
-                                                <div className="p-3 border-t flex gap-2">
-                                                    <Timepicker
-                                                        onConfirm={(data) =>
-                                                            handleTimeChange("toDate", data)
-                                                        }
-                                                        options={{
-                                                            clock: {
-                                                                type: "12h",
-                                                            },
-                                                            ui: {
-                                                                enableSwitchIcon: true,
-                                                            },
-                                                        }}
-                                                        className="max-w-32 h-8 rounded-sm border border-input bg-background px-3 py-1 text-xs shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-                                                        value={
-                                                            value.toDate
-                                                                ? format(value.toDate, "hh:mm a")
-                                                                : ""
-                                                        }
-                                                        readOnly
-                                                        children={undefined}
-                                                    />
-                                                    <Button
-                                                        size="sm"
-                                                        className="h-8 px-3 text-[10px] uppercase font-bold"
-                                                        onClick={() =>
-                                                            handleInputChange("toDate", new Date())
-                                                        }
+                                                <SelectTrigger className="h-9 bg-background rounded-sm w-full max-w-full">
+                                                    <SelectValue placeholder="Select Type" />
+                                                </SelectTrigger>
+                                                <SelectContent className="rounded-sm p-1">
+                                                    <SelectItem className="rounded-sm" value="cash">
+                                                        Cash
+                                                    </SelectItem>
+                                                    <SelectItem
+                                                        className="rounded-sm"
+                                                        value="online"
                                                     >
-                                                        Now
-                                                    </Button>
-                                                </div>
-                                            </PopoverContent>
-                                        </Popover>
+                                                        Online
+                                                    </SelectItem>
+                                                    <SelectItem
+                                                        className="rounded-sm"
+                                                        value="exempted"
+                                                    >
+                                                        Exempted
+                                                    </SelectItem>
+                                                    <SelectItem
+                                                        className="rounded-sm"
+                                                        value="manual open"
+                                                    >
+                                                        Manual Open
+                                                    </SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
                                     </div>
-                                </div>
+                                )}
+                                {value.entryChecked && (
+                                    <div className="flex-1 flex flex-col gap-3">
+                                        <div className="flex flex-col gap-1.5">
+                                            <label className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground ml-1">
+                                                {showTransactionTypeCheckboxes ? "Entry From" : "From"}
+                                            </label>
+                                            <Popover modal={false}>
+                                                <PopoverTrigger asChild>
+                                                    <Button
+                                                        variant="outline"
+                                                        className="h-9 w-full justify-start text-left font-normal rounded-sm bg-background border-input px-2"
+                                                    >
+                                                        <CalendarIcon className="mr-2 h-4 w-4 opacity-50 shrink-0" />
+                                                        {value.entryFromDate ? (
+                                                            <span className="text-[11px] truncate">{format(value.entryFromDate, "dd/MM/yyyy HH:mm")}</span>
+                                                        ) : (
+                                                            <span className="text-[11px] truncate">Pick a date</span>
+                                                        )}
+                                                    </Button>
+                                                </PopoverTrigger>
+                                                <PopoverContent
+                                                    className="w-auto p-0"
+                                                    align="start"
+                                                >
+                                                    <Calendar
+                                                        mode="single"
+                                                        captionLayout="dropdown"
+                                                        selected={value.entryFromDate}
+                                                        onSelect={(date) => {
+                                                            if (date)
+                                                                handleDateChange("entryFromDate", date);
+                                                        }}
+                                                        startMonth={startMonth}
+                                                        endMonth={endMonth}
+                                                    />
+                                                    <div className="p-3 border-t">
+                                                        <Timepicker
+                                                            onConfirm={(data) =>
+                                                                handleTimeChange("entryFromDate", data)
+                                                            }
+                                                            options={{
+                                                                clock: { type: "12h" },
+                                                                ui: { enableSwitchIcon: true },
+                                                            }}
+                                                            className="flex h-8 w-full rounded-sm border border-input bg-background px-3 py-1 text-xs shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                                                            value={value.entryFromDate ? format(value.entryFromDate, "hh:mm a") : ""}
+                                                            readOnly
+                                                            children={undefined}
+                                                        />
+                                                    </div>
+                                                </PopoverContent>
+                                            </Popover>
+                                        </div>
+
+                                        <div className="flex flex-col gap-1.5">
+                                            <label className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground ml-1">
+                                                {showTransactionTypeCheckboxes ? "Entry To" : "To"}
+                                            </label>
+                                            <Popover modal={false}>
+                                                <PopoverTrigger asChild>
+                                                    <Button
+                                                        variant="outline"
+                                                        className="h-9 w-full justify-start text-left font-normal rounded-sm bg-background border-input px-2"
+                                                    >
+                                                        <CalendarIcon className="mr-2 h-4 w-4 opacity-50 shrink-0" />
+                                                        {value.entryToDate ? (
+                                                            <span className="text-[11px] truncate">{format(value.entryToDate, "dd/MM/yyyy HH:mm")}</span>
+                                                        ) : (
+                                                            <span className="text-[11px] truncate">Pick a date</span>
+                                                        )}
+                                                    </Button>
+                                                </PopoverTrigger>
+                                                <PopoverContent
+                                                    className="w-auto p-0"
+                                                    align="start"
+                                                >
+                                                    <Calendar
+                                                        mode="single"
+                                                        captionLayout="dropdown"
+                                                        selected={value.entryToDate}
+                                                        onSelect={(date) => {
+                                                            if (date) handleDateChange("entryToDate", date);
+                                                        }}
+                                                        startMonth={startMonth}
+                                                        endMonth={endMonth}
+                                                    />
+                                                    <div className="p-3 border-t flex gap-2">
+                                                        <Timepicker
+                                                            onConfirm={(data) =>
+                                                                handleTimeChange("entryToDate", data)
+                                                            }
+                                                            options={{
+                                                                clock: { type: "12h" },
+                                                                ui: { enableSwitchIcon: true },
+                                                            }}
+                                                            className="max-w-32 h-8 rounded-sm border border-input bg-background px-3 py-1 text-xs shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                                                            value={value.entryToDate ? format(value.entryToDate, "hh:mm a") : ""}
+                                                            readOnly
+                                                            children={undefined}
+                                                        />
+                                                        <Button
+                                                            size="sm"
+                                                            className="h-8 px-3 text-[10px] uppercase font-bold"
+                                                            onClick={() => handleInputChange("entryToDate", new Date())}
+                                                        >
+                                                            Now
+                                                        </Button>
+                                                    </div>
+                                                </PopoverContent>
+                                            </Popover>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {value.exitChecked && (
+                                    <div className="flex-1 flex flex-col gap-3">
+                                        <div className="flex flex-col gap-1.5">
+                                            <label className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground ml-1">
+                                                Exit From
+                                            </label>
+                                            <Popover modal={false}>
+                                                <PopoverTrigger asChild>
+                                                    <Button
+                                                        variant="outline"
+                                                        className="h-9 w-full justify-start text-left font-normal rounded-sm bg-background border-input px-2"
+                                                    >
+                                                        <CalendarIcon className="mr-2 h-4 w-4 opacity-50 shrink-0" />
+                                                        {value.exitFromDate ? (
+                                                            <span className="text-[11px] truncate">{format(value.exitFromDate, "dd/MM/yyyy HH:mm")}</span>
+                                                        ) : (
+                                                            <span className="text-[11px] truncate">Pick a date</span>
+                                                        )}
+                                                    </Button>
+                                                </PopoverTrigger>
+                                                <PopoverContent
+                                                    className="w-auto p-0"
+                                                    align="start"
+                                                >
+                                                    <Calendar
+                                                        mode="single"
+                                                        captionLayout="dropdown"
+                                                        selected={value.exitFromDate}
+                                                        onSelect={(date) => {
+                                                            if (date) handleDateChange("exitFromDate", date);
+                                                        }}
+                                                        startMonth={startMonth}
+                                                        endMonth={endMonth}
+                                                    />
+                                                    <div className="p-3 border-t">
+                                                        <Timepicker
+                                                            onConfirm={(data) =>
+                                                                handleTimeChange("exitFromDate", data)
+                                                            }
+                                                            options={{
+                                                                clock: { type: "12h" },
+                                                                ui: { enableSwitchIcon: true },
+                                                            }}
+                                                            className="flex h-8 w-full rounded-sm border border-input bg-background px-3 py-1 text-xs shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                                                            value={value.exitFromDate ? format(value.exitFromDate, "hh:mm a") : ""}
+                                                            readOnly
+                                                            children={undefined}
+                                                        />
+                                                    </div>
+                                                </PopoverContent>
+                                            </Popover>
+                                        </div>
+
+                                        <div className="flex flex-col gap-1.5">
+                                            <label className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground ml-1">
+                                                Exit To
+                                            </label>
+                                            <Popover modal={false}>
+                                                <PopoverTrigger asChild>
+                                                    <Button
+                                                        variant="outline"
+                                                        className="h-9 w-full justify-start text-left font-normal rounded-sm bg-background border-input px-2"
+                                                    >
+                                                        <CalendarIcon className="mr-2 h-4 w-4 opacity-50 shrink-0" />
+                                                        {value.exitToDate ? (
+                                                            <span className="text-[11px] truncate">{format(value.exitToDate, "dd/MM/yyyy HH:mm")}</span>
+                                                        ) : (
+                                                            <span className="text-[11px] truncate">Pick a date</span>
+                                                        )}
+                                                    </Button>
+                                                </PopoverTrigger>
+                                                <PopoverContent
+                                                    className="w-auto p-0"
+                                                    align="start"
+                                                >
+                                                    <Calendar
+                                                        mode="single"
+                                                        captionLayout="dropdown"
+                                                        selected={value.exitToDate}
+                                                        onSelect={(date) => {
+                                                            if (date) handleDateChange("exitToDate", date);
+                                                        }}
+                                                        startMonth={startMonth}
+                                                        endMonth={endMonth}
+                                                    />
+                                                    <div className="p-3 border-t flex gap-2">
+                                                        <Timepicker
+                                                            onConfirm={(data) =>
+                                                                handleTimeChange("exitToDate", data)
+                                                            }
+                                                            options={{
+                                                                clock: { type: "12h" },
+                                                                ui: { enableSwitchIcon: true },
+                                                            }}
+                                                            className="max-w-32 h-8 rounded-sm border border-input bg-background px-3 py-1 text-xs shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                                                            value={value.exitToDate ? format(value.exitToDate, "hh:mm a") : ""}
+                                                            readOnly
+                                                            children={undefined}
+                                                        />
+                                                        <Button
+                                                            size="sm"
+                                                            className="h-8 px-3 text-[10px] uppercase font-bold"
+                                                            onClick={() => handleInputChange("exitToDate", new Date())}
+                                                        >
+                                                            Now
+                                                        </Button>
+                                                    </div>
+                                                </PopoverContent>
+                                            </Popover>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                             <div className="flex gap-2">
                                 <Button onClick={onClickFilter}>Filter</Button>

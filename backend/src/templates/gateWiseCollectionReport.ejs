@@ -123,7 +123,8 @@
             </td>
             <td style="text-align: center;">
                 <div>Vehicle Type : <%= filters.vehicleType %></div>
-                <div style="margin-top: 2px;">Trans. Type : Entry Only + Entry & Exit</div>
+                <div style="margin-top: 2px;">Trans. Type : <%= filters.transactionType || 'Entry Only + Entry & Exit' %></div>
+                <div style="margin-top: 2px;">Payment Type : <span style="text-transform: capitalize;"><%= filters.paymentType || 'ALL' %></span></div>
             </td>
             <td style="text-align: right;">
                 <div>From Date/Time: <%= filters.fromDate %></div>
@@ -139,6 +140,7 @@
                 <th style="width: 8%;">EXIT<br>GATE</th>
                 <th style="width: 8%;">OPERATOR</th>
                 <th style="width: 9%;">TICKET NO.</th>
+                <th style="width: 6%;">TRANS.<br>TYPE</th>
                 <th style="width: 6%;">TIME</th>
                 <th style="width: 9%;">VEHICLE TYPE</th>
                 <th style="width: 7%;">VEHICLE NO.</th>
@@ -189,6 +191,7 @@
                             }
                         %>
                         <td><%= row.Transaction_ID %></td>
+                        <td><%= row.Transaction_Type ? row.Transaction_Type.toUpperCase() : '--' %></td>
                         <td><%= new Date(row.Exit_Gate_DTM).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) %></td>
                         <td><%= row.Vehicle_TYPE %></td>
                         <td><%= row.Vehicle_No %></td>
@@ -202,17 +205,17 @@
                     <% } else if (row.type === 'total-count-op') { %>
                         <td style="text-align: center;">TOTAL</td>
                         <td style="text-align: center;"><%= row.count %></td>
-                        <td colspan="9"></td>
+                        <td colspan="10"></td>
                         <td class="amount-col">0.00</td>
                     <% } else if (row.type === 'total-op') { %>
-                        <td colspan="<%= 14 - colsSkipped - 1 %>" class="text-right" style="padding-right: 10px;">[ <%= row.opName %> ] :</td>
+                        <td colspan="<%= 15 - colsSkipped - 1 %>" class="text-right" style="padding-right: 10px;">[ <%= row.opName %> ] :</td>
                         <td class="amount-col"><%= row.total.toFixed(2) %></td>
                     <% } else if (row.type === 'total-gate') { %>
-                        <td colspan="<%= 14 - colsSkipped - 1 %>" class="text-right" style="padding-right: 10px;">[ <%= row.gateName %> ] :</td>
+                        <td colspan="<%= 15 - colsSkipped - 1 %>" class="text-right" style="padding-right: 10px;">[ <%= row.gateName %> ] :</td>
                         <td class="amount-col"><%= row.total.toFixed(2) %></td>
                     <% } else if (row.type === 'total-date') { %>
                         <td colspan="1" class="text-center">TOTAL</td>
-                        <td colspan="<%= 14 - colsSkipped - 2 %>" class="text-right" style="padding-right: 10px;">[ <%= row.dateStr %> ] :</td>
+                        <td colspan="<%= 15 - colsSkipped - 2 %>" class="text-right" style="padding-right: 10px;">[ <%= row.dateStr %> ] :</td>
                         <td class="amount-col"><%= row.total.toFixed(2) %></td>
                     <% } %>
                 </tr>
@@ -220,7 +223,7 @@
 
             <tr class="total-row all-total">
                 <td colspan="3" class="text-center">TOTAL</td>
-                <td colspan="10" class="text-right" style="padding-right: 10px;">ALL TOTAL :</td>
+                <td colspan="11" class="text-right" style="padding-right: 10px;">ALL TOTAL :</td>
                 <td class="amount-col"><%= allTotal.toFixed(2) %></td>
             </tr>
         </tbody>

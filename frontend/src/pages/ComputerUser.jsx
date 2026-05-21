@@ -12,11 +12,14 @@ const ComputerUser = () => {
     const rowsPerPage = rowsPerPageMap["ComputerUser"] || 10;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
+
     const initialFilters = {
         computer: "",
         operator: "",
-        fromDate: today,
-        toDate: new Date(),
+        entryChecked: true,
+        exitChecked: false,
+        entryFromDate: today,
+        entryToDate: new Date(),
     };
 
     const [filters, setFilters] = useState(initialFilters);
@@ -40,8 +43,8 @@ const ComputerUser = () => {
                 page: currentPage,
                 limit: rowsPerPage,
                 agencyId: user?.Agency_ID || 1,
-                fromDate: filters.fromDate?.toISOString(),
-                toDate: filters.toDate?.toISOString(),
+                fromDate: filters.entryFromDate?.toISOString(),
+                toDate: filters.entryToDate?.toISOString(),
                 computer: filters.computer,
                 sortBy: sortConfig.key,
                 sortOrder: sortConfig.direction,
@@ -166,6 +169,8 @@ const ComputerUser = () => {
                 showVehicleType={false}
                 showVehicleNo={false}
                 showTicketNo={false}
+                showPaymentType={false}
+                showTransactionTypeCheckboxes={false}
             />
 
             <div className="flex items-center w-full h-full justify-center gap-4 mt-4 mb-1 ms-2">

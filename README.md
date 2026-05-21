@@ -1,40 +1,57 @@
 # SRTEC PMS Report 📊
 
-A professional, full-stack Parking Management System (PMS) reporting application built with modern web technologies. This project provides detailed insights, transaction summaries, and inventory management for parking operations.
+A professional, full-stack Parking Management System (PMS) reporting application built with modern web technologies. This project provides detailed insights, transaction summaries, and system usage auditing for parking operations. It is designed to work in synergy with the SRTEC PMS system to offer real-time visualization, advanced reports, and data exports.
 
 ---
 
 ## 🚀 Key Features
 
-- **Transaction Reports**: Detailed filtering and viewing of gate-wise transactions.
-- **Financial Insights**: Gate-wise summary and collection reports.
-- **Inventory Management**: Track "Receive Orders" and "Sell History" with automated stock updates.
-- **Multi-Format Exports**: Generate and download reports in **CSV**, **Excel**, and **PDF** formats.
-- **Advanced Filtering**: Flexible date-range and gate-based filtering for all reports.
-- **Secure Authentication**: JWT-based login and user management system.
-- **Responsive Design**: Premium UI with dark mode support and smooth animations.
+- **Interactive Dashboard**: Real-time stats and visualizations of parking collections, vehicle entries, and gate activities.
+- **Advanced Reports Suite**:
+  - **Transaction Details**: In-depth logging and tracking of vehicle entries/exits.
+  - **Transaction Info**: Summarized transaction metadata.
+  - **Vehicle Info**: Detailed search and logs for specific vehicles.
+  - **Gate Wise Collection**: Detailed collection metrics grouped by operational gates.
+  - **Gate Wise Summary**: High-level financial summaries for executive review.
+- **Audit & Status Logs**:
+  - **Equipment Status**: Real-time status tracking for lane computers and gates.
+  - **Login/Logout Details**: Track gate users and computer users session histories.
+- **Premium UX/UI**:
+  - **Dark Mode Support**: Seamless transition between light and dark modes with a polished OKLCH-based theme.
+  - **Elegant Custom Scrollbars**: Modern, high-performance scrollbars styled dynamically based on the current theme.
+  - **Responsive Sidebar**: Collapsible, responsive multi-level side navigation optimized for mobile and desktop screens.
+  - **Micro-Animations**: Fluid transitions powered by Framer Motion.
+- **Multi-Format Exports**: One-click downloads for **CSV**, **Excel**, and professional **PDF** reports (rendered via Puppeteer server-side templates).
+- **Secure Authentication**: JWT-based secure session management and role-based client routing.
 
 ---
 
 ## 🛠️ Tech Stack
 
 ### Frontend
+
 - **Framework**: [React 19](https://react.dev/)
-- **Build Tool**: [Vite](https://vitejs.dev/)
+- **Build Tool**: [Vite 8](https://vitejs.dev/)
 - **Language**: [TypeScript](https://www.typescriptlang.org/)
 - **Styling**: [Tailwind CSS v4](https://tailwindcss.com/)
 - **UI Components**: [Shadcn UI](https://ui.shadcn.com/), [Radix UI](https://www.radix-ui.com/)
-- **Icons**: [Lucide React](https://lucide.dev/)
+- **Icons**: [Lucide React](https://lucide.dev/) & [React Icons](https://react-icons.github.io/react-icons/)
 - **Animations**: [Framer Motion](https://www.framer.com/motion/)
 - **Charts**: [Recharts](https://recharts.org/)
 
 ### Backend
+
 - **Runtime**: [Node.js](https://nodejs.org/)
 - **Framework**: [Express](https://expressjs.com/)
 - **Language**: [TypeScript](https://www.typescriptlang.org/)
 - **Database**: [Microsoft SQL Server (MSSQL)](https://www.microsoft.com/en-us/sql-server)
-- **PDF Generation**: [Puppeteer](https://pptr.dev/)
+- **PDF Generation**: [Puppeteer](https://pptr.dev/) (HTML to PDF rendering engine)
 - **Authentication**: [JSON Web Tokens (JWT)](https://jwt.io/)
+- **Compilation**: [Webpack 5](https://webpack.js.org/) (for backend production bundling)
+
+### Utilities
+
+- **Hardware Agent**: [Go](https://go.dev/) (for low-level system interactions)
 
 ---
 
@@ -42,114 +59,130 @@ A professional, full-stack Parking Management System (PMS) reporting application
 
 ```text
 srtec_pms_report/
-├── frontend/             # React application (Client)
+├── frontend/             # React application (Client-side)
 │   ├── src/
-│   │   ├── components/   # Reusable UI components
-│   │   ├── pages/        # Application pages
-│   │   └── services/     # API integration services
-├── backend/              # Express application (Server)
+│   │   ├── assets/       # Static assets (images, logos)
+│   │   ├── components/   # Reusable UI components (Sidebar, Layout, Table, etc.)
+│   │   ├── pages/        # Dashboard, Login, and Report pages
+│   │   ├── utils/        # Context provider, API configurations, and helpers
+│   │   └── index.css     # Global CSS, theme variables, and scrollbar styling
+│   └── package.json      # Frontend package configuration
+│
+├── backend/              # Express API Server (Server-side)
 │   ├── src/
-│   │   ├── controllers/  # Request handlers
-│   │   ├── routes/       # API route definitions
-│   │   └── services/     # Business logic & DB queries
-├── uuid_agent/           # Go-based Hardware ID Service
-│   ├── main.go           # Agent logic for UUID retrieval
-│   └── SRTECPMSAgent_Setup.iss # Inno Setup installer script
-├── dist/                 # Production build output (generated)
+│   │   ├── controllers/  # Request handlers (User, Reports, PDFs, etc.)
+│   │   ├── routes/       # API endpoints definitions
+│   │   ├── templates/    # HTML/EJS templates for PDF report formatting
+│   │   └── utils/        # DB connection pools and async helpers
+│   ├── package.json      # Backend package configuration
+│   └── webpack.config.js # Webpack bundle configuration
+│
+├── uuid_agent/           # Go-based Hardware ID Service (License Verification)
+│   ├── main.go           # Retrieves system UUID via PowerShell commands
+│   └── SRTECPMSAgent_Setup.iss # Inno Setup installer script for Windows clients
+│
+├── dist/                 # Production build bundle directory (Generated by build script)
 ├── build.bat             # Production build automation script
-└── package.json          # Root scripts for development
+├── package.json          # Root orchestration package configuration
+└── yarn.lock             # Project-wide lockfile
 ```
 
 ---
 
-## 🛠️ Components
+## 🆔 UUID Agent
 
-### UUID Agent 🆔
-The `uuid_agent` is a lightweight Go service designed to run on the host Windows machine. Its primary role is to provide unique hardware identification for licensing or system tracking.
+The `uuid_agent` is a lightweight utility service written in Go. It runs as an invisible background process on the client's Windows machine to read hardware BIOS UUIDs.
 
+- **Port**: `9876`
 - **Endpoint**: `http://127.0.0.1:9876/api/uuid`
-- **Function**: Executes a PowerShell command to retrieve the BIOS UUID and returns it as a JSON payload.
-- **Invisibility**: Runs as a background process with no visible window.
-- **Installer**: Includes an `.iss` script to generate a Windows installer for easy client-side deployment.
+- **Method**: `GET`
+- **Output**: JSON payload containing the hardware BIOS UUID.
+- **Deployer**: Includes an Inno Setup Compiler configuration file (`SRTECPMSAgent_Setup.iss`) to compile into a native Windows Installer (`.exe`), which configures the agent to start automatically with Windows.
 
 ---
 
 ## ⚙️ Getting Started
 
 ### Prerequisites
-- **Node.js** (v18 or higher recommended)
-- **SQL Server** (configured with a PMS database)
+
+- **Node.js** (v18.0.0 or higher)
+- **Yarn** or **npm**
+- **Microsoft SQL Server (MSSQL)** (configured with a PMS database schema)
 
 ### Installation
 
-1. Clone the repository:
+1. **Clone the repository**:
    ```bash
-   git clone <repository-url>
-   cd srtec_pms_report
+   git clone https://github.com/Sou-gata/srtec-pms-report.git
+   cd srtec-pms-report
    ```
 
-2. Install dependencies for all parts:
+2. **Install project dependencies**:
+   You can install dependencies for all workspace components from the root directory:
    ```bash
-   # In root
-   npm install
-   
-   # In frontend
-   cd frontend && npm install
-   
-   # In backend
-   cd ../backend && npm install
+   # Install root orchestration tools
+   yarn install # or npm install
+
+   # Install frontend dependencies
+   cd frontend && yarn install # or npm install
+
+   # Install backend dependencies
+   cd ../backend && yarn install # or npm install
    ```
 
 ### Configuration
 
-Create a `.env` file in the `backend` directory based on `.env.example`:
+Create a `.env` configuration file in the `backend/` folder (based on `backend/.env.example`):
 
 ```env
 PORT=7777
-DB_HOST=your_db_host
-DB_USER=your_db_user
-DB_PASSWORD=your_db_password
-DB_NAME=your_db_name
-DB_PORT=3306
-JWT_SECRET=your_secure_random_string
+DB_HOST=127.0.0.1
+DB_USER=sa
+DB_PASSWORD=your_secure_password
+DB_NAME=PMS_DB
+DB_PORT=1433
+JWT_SECRET=your_jwt_secret_token_here
 ```
 
 ### Running Locally
 
-To start both frontend and backend in development mode:
+To launch the full stack in development mode with hot-reloading for both client and server:
 
 ```bash
 # In the root directory
-npm run dev
+yarn dev # or npm run dev
 ```
 
-The application will be available at `http://localhost:5173` (or the port specified by Vite).
+- **Frontend**: Running at `http://localhost:5173` (or the fallback Vite port)
+- **Backend API**: Running at `http://localhost:7777`
 
 ---
 
-## 📦 Production Build
+## 📦 Production Deployment
 
-The project includes an automated build script for Windows:
+The project provides a complete automated pipeline for production packaging on Windows.
 
-1. Run the build script:
+1. **Build the Application**:
+   Double-click or run the `build.bat` script in the root directory:
    ```bash
    .\build.bat
    ```
-2. The script will:
-   - Clean the `dist` folder.
-   - Build the frontend using Vite.
-   - Build the backend using Webpack.
-   - Install production dependencies.
-   - Generate a `start.bat` for easy launching.
 
-3. To run the production build, navigate to `dist/` and run `start.bat`.
+   The script will automatically:
+   - Clean previous production structures.
+   - Bundle the frontend using Vite.
+   - Compile the backend into a optimized, single-file bundle using Webpack.
+   - Copy EJS templates and public resources to the `dist` folder.
+   - Install production-only backend packages.
+   - Generate a convenient `start.bat` launch script inside the `dist` folder.
+
+2. **Run the Production Server**:
+   Navigate to the generated `dist/` directory and execute `start.bat`:
+   ```bash
+   cd dist
+   .\start.bat
+   ```
 
 ---
 
-## 📜 License
-
-This project is licensed under the **ISC License**.
-
----
-
-Developed with ❤️ for SRTEC.
+Developed with ❤️ for **SRTEC Automation**.

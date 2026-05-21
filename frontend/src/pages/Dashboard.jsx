@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from "react";
-import { Activity, Car, CreditCard, Laptop, MonitorSpeaker } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Activity, Car, CreditCard, MonitorSpeaker } from "lucide-react";
+import { GiGate } from "react-icons/gi";
 import {
     AreaChart,
     Area,
@@ -14,8 +15,6 @@ import {
     Pie,
     Cell,
     Legend,
-    LineChart,
-    Line,
 } from "recharts";
 import apiService from "../utils/apiService";
 import toaster from "../utils/toaster";
@@ -39,7 +38,7 @@ const Dashboard = () => {
             try {
                 setLoading(true);
 
-                const testDate = "2021-11-10";
+                const testDate = "";
 
                 const url = testDate
                     ? `/reports/dashboard-stats?testDate=${testDate}`
@@ -87,12 +86,12 @@ const Dashboard = () => {
 
     // Card Component
     const StatCard = ({ title, value, icon: Icon, colorClass }) => (
-        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 flex items-center justify-between transition-all hover:shadow-md">
+        <div className="bg-card text-card-foreground rounded-xl shadow-sm border border-border p-6 flex items-center justify-between transition-all hover:shadow-md">
             <div>
-                <p className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-1">
+                <p className="text-sm font-medium text-muted-foreground mb-1">
                     {title}
                 </p>
-                <h3 className="text-2xl font-bold text-slate-800 dark:text-slate-100">{value}</h3>
+                <h3 className="text-2xl font-bold text-foreground">{value}</h3>
             </div>
             <div className={`p-4 rounded-full ${colorClass}`}>
                 <Icon size={24} className="text-white" />
@@ -123,18 +122,18 @@ const Dashboard = () => {
                     colorClass="bg-orange-500"
                 />
                 <StatCard
-                    title="Active Computers"
-                    value={stats.activeComputers}
-                    icon={Laptop}
-                    colorClass="bg-indigo-500"
+                    title="Manual Opens"
+                    value={stats.manualOpen}
+                    icon={GiGate}
+                    colorClass="bg-red-500"
                 />
             </div>
 
             {/* Charts Row */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Revenue Chart */}
-                <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
-                    <h3 className="text-lg font-semibold text-slate-800 dark:text-slate-100 mb-4">
+                <div className="bg-card text-card-foreground rounded-xl shadow-sm border border-border p-6">
+                    <h3 className="text-lg font-semibold text-foreground mb-4">
                         Revenue Trend (Last 7 Days)
                     </h3>
                     <div className="h-[200px] w-full">
@@ -171,6 +170,7 @@ const Dashboard = () => {
                                     vertical={false}
                                     stroke="#e2e8f0"
                                     strokeDasharray="4 4"
+                                    className="stroke-border"
                                 />
                                 <Tooltip
                                     contentStyle={{
@@ -195,8 +195,8 @@ const Dashboard = () => {
                 </div>
 
                 {/* Transactions Chart */}
-                <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
-                    <h3 className="text-lg font-semibold text-slate-800 dark:text-slate-100 mb-4">
+                <div className="bg-card text-card-foreground rounded-xl shadow-sm border border-border p-6">
+                    <h3 className="text-lg font-semibold text-foreground mb-4">
                         Transactions Trend (Last 7 Days)
                     </h3>
                     <div className="h-[200px] w-full">
@@ -226,6 +226,7 @@ const Dashboard = () => {
                                     vertical={false}
                                     stroke="#e2e8f0"
                                     strokeDasharray="4 4"
+                                    className="stroke-border"
                                 />
                                 <Tooltip
                                     contentStyle={{
@@ -248,8 +249,8 @@ const Dashboard = () => {
                 </div>
 
                 {/* Vehicle Distribution Chart */}
-                <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
-                    <h3 className="text-lg font-semibold text-slate-800 dark:text-slate-100 mb-4">
+                <div className="bg-card text-card-foreground rounded-xl shadow-sm border border-border p-6">
+                    <h3 className="text-lg font-semibold text-foreground mb-4">
                         Today's Vehicle Distribution
                     </h3>
                     <div className="h-[300px] w-full">
@@ -268,7 +269,7 @@ const Dashboard = () => {
                                         <text
                                             x={x}
                                             y={y}
-                                            className="fill-slate-600 dark:fill-slate-300"
+                                            className="fill-muted-foreground"
                                             textAnchor={x > cx ? "start" : "end"}
                                             dominantBaseline="central"
                                             fontSize={11}
@@ -298,29 +299,29 @@ const Dashboard = () => {
                 </div>
 
                 {/* Gate Collection Table */}
-                <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col overflow-hidden h-[395px]">
-                    <div className="px-6 py-5 border-b border-slate-200 dark:border-slate-700 shrink-0">
-                        <h3 className="text-lg font-semibold text-slate-800 dark:text-slate-100">
+                <div className="bg-card text-card-foreground rounded-xl shadow-sm border border-border flex flex-col overflow-hidden h-[395px]">
+                    <div className="px-6 py-5 border-b border-border shrink-0">
+                        <h3 className="text-lg font-semibold text-foreground">
                             Today's Gate Collection
                         </h3>
                     </div>
                     <div className="overflow-auto flex-1 custom-scrollbar">
                         <table className="w-full text-sm text-left">
-                            <thead className="text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 uppercase sticky top-0 z-10">
+                            <thead className="text-xs text-muted-foreground bg-muted/50 uppercase sticky top-0 z-10">
                                 <tr>
                                     <th className="px-6 py-4 font-medium">Gate Name</th>
                                     <th className="px-6 py-4 font-medium text-right">Txns</th>
                                     <th className="px-6 py-4 font-medium text-right">Collection</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
+                            <tbody className="divide-y divide-border">
                                 {stats.gateStats?.length > 0 ? (
                                     stats.gateStats.map((gate, idx) => (
                                         <tr
                                             key={idx}
-                                            className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                                            className="hover:bg-muted/50 transition-colors"
                                         >
-                                            <td className="px-6 py-4 font-medium text-slate-900 dark:text-slate-100">
+                                            <td className="px-6 py-4 font-medium text-foreground">
                                                 {gate.gateName}
                                             </td>
                                             <td className="px-6 py-4 text-right">
@@ -335,7 +336,7 @@ const Dashboard = () => {
                                     <tr>
                                         <td
                                             colSpan="3"
-                                            className="px-6 py-8 text-center text-slate-500"
+                                            className="px-6 py-8 text-center text-muted-foreground"
                                         >
                                             No collection data for today.
                                         </td>
@@ -348,15 +349,15 @@ const Dashboard = () => {
             </div>
 
             {/* Recent Transactions Table */}
-            <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
-                <div className="px-6 py-5 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center">
-                    <h3 className="text-lg font-semibold text-slate-800 dark:text-slate-100">
+            <div className="bg-card text-card-foreground rounded-xl shadow-sm border border-border overflow-hidden">
+                <div className="px-6 py-5 border-b border-border flex justify-between items-center">
+                    <h3 className="text-lg font-semibold text-foreground">
                         Recent Transactions
                     </h3>
                 </div>
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm text-left">
-                        <thead className="text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 uppercase">
+                        <thead className="text-xs text-muted-foreground bg-muted/50 uppercase">
                             <tr>
                                 <th className="px-6 py-4 font-medium">Ticket No</th>
                                 <th className="px-6 py-4 font-medium">Vehicle No</th>
@@ -366,24 +367,24 @@ const Dashboard = () => {
                                 <th className="px-6 py-4 font-medium">Status</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
+                        <tbody className="divide-y divide-border">
                             {stats.recentTransactions?.length > 0 ? (
                                 stats.recentTransactions.map((tx, idx) => (
                                     <tr
                                         key={idx}
-                                        className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                                        className="hover:bg-muted/50 transition-colors"
                                     >
-                                        <td className="px-6 py-4 font-medium text-slate-900 dark:text-slate-100">
+                                        <td className="px-6 py-4 font-medium text-foreground">
                                             {tx.Transaction_ID}
                                         </td>
                                         <td className="px-6 py-4">
                                             <div className="flex items-center gap-2">
-                                                <Car size={16} className="text-slate-400" />
+                                                <Car size={16} className="text-muted-foreground" />
                                                 {tx.Vehicle_No}
                                             </div>
                                         </td>
                                         <td className="px-6 py-4">{tx.Vehicle_TYPE}</td>
-                                        <td className="px-6 py-4 text-slate-500">
+                                        <td className="px-6 py-4 text-muted-foreground">
                                             {formatDateTime(tx.Entry_Gate_DTM)}
                                         </td>
                                         <td className="px-6 py-4 font-medium text-emerald-600 dark:text-emerald-400">
@@ -391,7 +392,7 @@ const Dashboard = () => {
                                         </td>
                                         <td className="px-6 py-4">
                                             {tx.Exit_Gate_DTM ? (
-                                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-800 dark:bg-slate-700 dark:text-slate-300">
+                                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground">
                                                     Completed
                                                 </span>
                                             ) : (
@@ -406,7 +407,7 @@ const Dashboard = () => {
                                 <tr>
                                     <td
                                         colSpan="6"
-                                        className="px-6 py-8 text-center text-slate-500"
+                                        className="px-6 py-8 text-center text-muted-foreground"
                                     >
                                         No recent transactions found.
                                     </td>

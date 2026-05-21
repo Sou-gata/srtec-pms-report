@@ -1,8 +1,7 @@
-import React, { useState, useContext, useEffect } from "react";
+import { useState, useContext, useEffect } from "react";
 import { motion } from "framer-motion";
-import { User, Lock, ArrowRight, Loader2, ShieldCheck, Info } from "lucide-react";
+import { User, Lock, ArrowRight, Loader2, ShieldCheck, Info, Sun, Moon } from "lucide-react";
 import { FaRegCopy } from "react-icons/fa";
-import { IoReloadSharp } from "react-icons/io5";
 import {
     Dialog,
     DialogContent,
@@ -33,6 +32,8 @@ const Login = () => {
         loading,
         machineID,
         getMachineID,
+        darkMode,
+        setDarkMode,
     } = useContext(Context);
 
     useEffect(() => {
@@ -40,6 +41,12 @@ const Login = () => {
             navigate("/dashboard", { replace: true });
         }
     }, [user, loading, navigate]);
+
+    useEffect(() => {
+        if (!machineID.uuid) {
+            getMachineID();
+        }
+    }, []);
 
     if (loading) {
         return (
@@ -57,10 +64,10 @@ const Login = () => {
             toast("error", "Please fill all the fields");
             return;
         }
-        if (!machineID.uuid) {
-            toast("error", "Please install SRTEC PMS Agent");
-            return;
-        }
+        // if (!machineID.uuid) {
+        //     toast("error", "Please install SRTEC PMS Agent");
+        //     return;
+        // }
         try {
             const res = await apiService.post("/users/login", {
                 username,
@@ -211,85 +218,100 @@ const Login = () => {
             </motion.div>
             <Toaster position="top-right" />
 
-            <Dialog>
-                <DialogTrigger asChild>
-                    <button className="absolute top-6 right-6 p-3 rounded-full bg-card/40 backdrop-blur-md border border-white/20 shadow-lg hover:bg-card/60 transition-all z-50 text-muted-foreground hover:text-primary group">
-                        <Info size={24} className="group-hover:scale-110 transition-transform" />
-                    </button>
-                </DialogTrigger>
-                <DialogContent unbounded={true} className="w-[500px]">
-                    <DialogHeader>
-                        <DialogTitle className="text-2xl font-black bg-clip-text text-transparent bg-linear-to-r from-primary to-indigo-600">
-                            SRTEC PMS
-                        </DialogTitle>
-                        <DialogDescription className="sr-only">
-                            Information about the SRTEC Parking Management System.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="space-y-6 py-4">
-                        {machineID.uuid && (
-                            <div className="p-4 rounded-2xl bg-secondary/30 border border-border">
-                                <p className="text-xs font-black uppercase tracking-wider text-muted-foreground mb-1">
-                                    Machine ID
-                                </p>
-                                <div className="flex items-center gap-3">
-                                    <p className="font-bold text-primary">{machineID.uuid}</p>
-                                    <FaRegCopy
-                                        className="text-gray-500 hover:cursor-pointer"
-                                        onClick={() => {
-                                            toast("success", "Machine ID copied to clipboard");
-                                            navigator.clipboard.writeText(machineID.uuid);
-                                        }}
-                                    />
-                                </div>
-                            </div>
-                        )}
-                        {machineID.isNetworkError && (
-                            <div className="p-4 rounded-2xl bg-secondary/30 border border-border">
-                                <div className="flex flex-col justify-center gap-3">
-                                    <p className="font-bold text-primary">
-                                        Can't connect with the SRTEC PMS Agent!
-                                        <br />
-                                    </p>
-                                    <p className="text-xs text-muted-foreground">
-                                        Please make sure the SRTEC PMS Agent is installed and
-                                        running.
-                                        <br /> If not installed download from{" "}
-                                        <span
-                                            onClick={async () => {
-                                                try {
-                                                    await apiService.downloadFile(
-                                                        "/assets/download-exe"
-                                                    );
-                                                } catch (error) {
-                                                    toast("error", error.message);
-                                                }
-                                            }}
-                                            className="text-primary hover:cursor-pointer hover:underline"
-                                        >
-                                            here
-                                        </span>
-                                    </p>
-                                </div>
-                            </div>
-                        )}
+            <div className="absolute top-6 right-6 flex items-center gap-3 z-50">
+                <button
+                    type="button"
+                    onClick={() => setDarkMode(!darkMode)}
+                    className="p-3 rounded-full bg-card/40 backdrop-blur-md border border-white/20 shadow-lg hover:bg-card/60 hover:text-primary transition-all text-muted-foreground cursor-pointer group flex items-center justify-center"
+                    aria-label="Toggle Theme"
+                >
+                    {darkMode ? (
+                        <Sun size={24} className="text-yellow-500" />
+                    ) : (
+                        <Moon size={24} className="text-indigo-600" />
+                    )}
+                </button>
 
-                        <div className="pt-4 border-t border-border/50">
-                            <p className="text-xs text-center text-muted-foreground">
-                                Developed by{" "}
-                                <a
-                                    href="https://www.gbtsolutions.in/"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-primary"
-                                >
-                                    GBT Tech Solutions
-                                </a>
-                            </p>
+                <Dialog>
+                    <DialogTrigger asChild>
+                        <button className="p-3 rounded-full bg-card/40 backdrop-blur-md border border-white/20 shadow-lg hover:bg-card/60 transition-all text-muted-foreground hover:text-primary group">
+                            <Info size={24} className="group-hover:scale-110 transition-transform" />
+                        </button>
+                    </DialogTrigger>
+                    <DialogContent unbounded={true} className="w-full max-w-[calc(100%-2rem)] sm:max-w-[500px]">
+                        <DialogHeader>
+                            <DialogTitle className="text-2xl font-black bg-clip-text text-transparent bg-linear-to-r from-primary to-indigo-600">
+                                SRTEC PMS
+                            </DialogTitle>
+                            <DialogDescription className="sr-only">
+                                Information about the SRTEC Parking Management System.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-6 py-4">
+                            {machineID.uuid && (
+                                <div className="p-4 rounded-2xl bg-secondary/30 border border-border">
+                                    <p className="text-xs font-black uppercase tracking-wider text-muted-foreground mb-1">
+                                        Machine ID
+                                    </p>
+                                    <div className="flex items-center gap-3">
+                                        <p className="font-bold text-primary">{machineID.uuid}</p>
+                                        <FaRegCopy
+                                            className="text-gray-500 hover:cursor-pointer"
+                                            onClick={() => {
+                                                toast("success", "Machine ID copied to clipboard");
+                                                navigator.clipboard.writeText(machineID.uuid);
+                                            }}
+                                        />
+                                    </div>
+                                </div>
+                            )}
+                            {machineID.isNetworkError && (
+                                <div className="p-4 rounded-2xl bg-secondary/30 border border-border">
+                                    <div className="flex flex-col justify-center gap-3">
+                                        <p className="font-bold text-primary">
+                                            Can't connect with the SRTEC PMS Agent!
+                                            <br />
+                                        </p>
+                                        <p className="text-xs text-muted-foreground">
+                                            Please make sure the SRTEC PMS Agent is installed and
+                                            running.
+                                            <br /> If not installed download from{" "}
+                                            <span
+                                                onClick={async () => {
+                                                    try {
+                                                        await apiService.downloadFile(
+                                                            "/assets/download-exe"
+                                                        );
+                                                    } catch (error) {
+                                                        toast("error", error.message);
+                                                    }
+                                                }}
+                                                className="text-primary hover:cursor-pointer hover:underline"
+                                            >
+                                                here
+                                            </span>
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="pt-4 border-t border-border/50">
+                                <p className="text-xs text-center text-muted-foreground">
+                                    Developed by{" "}
+                                    <a
+                                        href="https://www.gbtsolutions.in/"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-primary"
+                                    >
+                                        GBT Tech Solutions
+                                    </a>
+                                </p>
+                            </div>
                         </div>
-                    </div>
-                </DialogContent>
-            </Dialog>
+                    </DialogContent>
+                </Dialog>
+            </div>
         </div>
     );
 };

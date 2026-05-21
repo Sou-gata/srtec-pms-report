@@ -20,9 +20,13 @@ const GateWiseCollection = () => {
         operator: "",
         vehicleNo: "",
         ticketNo: "",
-        transactionType: "entry-exit",
-        fromDate: today,
-        toDate: new Date(),
+        paymentType: "",
+        entryChecked: true,
+        exitChecked: true,
+        entryFromDate: today,
+        entryToDate: new Date(),
+        exitFromDate: today,
+        exitToDate: new Date(),
     };
 
     const [filters, setFilters] = useState(initialFilters);
@@ -41,8 +45,12 @@ const GateWiseCollection = () => {
             const params = {
                 ...filters,
                 agencyId: user?.Agency_ID || 1,
-                fromDate: filters.fromDate?.toISOString(),
-                toDate: filters.toDate?.toISOString(),
+                entryChecked: filters.entryChecked,
+                exitChecked: filters.exitChecked,
+                entryFromDate: filters.entryFromDate?.toISOString(),
+                entryToDate: filters.entryToDate?.toISOString(),
+                exitFromDate: filters.exitFromDate?.toISOString(),
+                exitToDate: filters.exitToDate?.toISOString(),
                 page: currentPage,
                 limit: 5,
             };
@@ -66,8 +74,12 @@ const GateWiseCollection = () => {
             const params = {
                 ...filters,
                 agencyId: user?.Agency_ID || 1,
-                fromDate: filters.fromDate?.toISOString(),
-                toDate: filters.toDate?.toISOString(),
+                entryChecked: filters.entryChecked,
+                exitChecked: filters.exitChecked,
+                entryFromDate: filters.entryFromDate?.toISOString(),
+                entryToDate: filters.entryToDate?.toISOString(),
+                exitFromDate: filters.exitFromDate?.toISOString(),
+                exitToDate: filters.exitToDate?.toISOString(),
             };
 
             await apiService.downloadFile(
@@ -102,7 +114,7 @@ const GateWiseCollection = () => {
         if (data.length === 0) {
             return (
                 <tr>
-                    <td colSpan="14" className="text-center py-8 text-muted-foreground italic">
+                    <td colSpan="15" className="text-center py-8 text-muted-foreground italic">
                         No data available
                     </td>
                 </tr>
@@ -290,7 +302,7 @@ const GateWiseCollection = () => {
                         <td
                             key="date"
                             rowSpan={row.dateSpan}
-                            className="border-r border-b px-1 py-1 text-[10px] text-center bg-white align-middle"
+                            className="border-r border-b px-1 py-1 text-[10px] text-center bg-card align-middle"
                         >
                             {row.itemDate}
                         </td>
@@ -307,7 +319,7 @@ const GateWiseCollection = () => {
                         <td
                             key="gate"
                             rowSpan={row.gateSpan}
-                            className="border-r border-b px-1 py-1 text-[10px] text-center bg-white align-middle"
+                            className="border-r border-b px-1 py-1 text-[10px] text-center bg-card align-middle"
                         >
                             {row.itemGate}
                         </td>
@@ -324,7 +336,7 @@ const GateWiseCollection = () => {
                         <td
                             key="op"
                             rowSpan={row.opSpan}
-                            className="border-r border-b px-1 py-1 text-[10px] text-center bg-white align-middle"
+                            className="border-r border-b px-1 py-1 text-[10px] text-center bg-card align-middle"
                         >
                             {row.itemOperator}
                         </td>
@@ -343,6 +355,9 @@ const GateWiseCollection = () => {
                         {cells}
                         <td className="border-r px-1 py-1 text-[10px] text-center">
                             {row.Transaction_ID}
+                        </td>
+                        <td className="border-r px-1 py-1 text-[10px] text-center">
+                            {row.Transaction_Type ? row.Transaction_Type.toUpperCase() : "--"}
                         </td>
                         <td className="border-r px-1 py-1 text-[10px] text-center">
                             {format(new Date(row.Exit_Gate_DTM), "HH:mm:ss")}
@@ -381,7 +396,7 @@ const GateWiseCollection = () => {
                 return (
                     <tr key={`row-${index}`} className="bg-muted/10 font-bold border-b">
                         {cells}
-                        <td colSpan="9" className="border-r"></td>
+                        <td colSpan="10" className="border-r"></td>
                         <td colSpan="2" className="text-right border-r px-2 py-1 text-[10px]">
                             [ {row.opName} ] :
                         </td>
@@ -395,7 +410,7 @@ const GateWiseCollection = () => {
                 return (
                     <tr key={`row-${index}`} className="bg-muted/30 font-bold border-b">
                         {cells}
-                        <td colSpan="10" className="border-r"></td>
+                        <td colSpan="11" className="border-r"></td>
                         <td colSpan="2" className="text-right border-r px-2 py-1 text-[10px]">
                             [ {row.gateName} ] :
                         </td>
@@ -412,7 +427,7 @@ const GateWiseCollection = () => {
                         <td className="border-r px-2 py-1 text-[10px] uppercase text-center">
                             TOTAL
                         </td>
-                        <td colSpan="7" className="border-r"></td>
+                        <td colSpan="8" className="border-r"></td>
                         <td colSpan="3" className="text-right border-r px-2 py-1 text-[10px]">
                             [ {row.dateStr} ] :
                         </td>
@@ -442,12 +457,12 @@ const GateWiseCollection = () => {
 
             {!loading.table && (
                 <>
-                    <div className="flex items-center gap-4 px-2 py-3 border rounded-lg bg-card mb-2 shadow-sm">
+                    <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center px-2 py-3 border rounded-lg bg-card mb-2 shadow-sm">
                         <div className="text-xs text-muted-foreground">
                             Page <span className="font-medium text-foreground">{currentPage}</span>{" "}
                             of <span className="font-medium text-foreground">{totalPages}</span>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                             <button
                                 onClick={() => setCurrentPage(1)}
                                 disabled={currentPage <= 1}
@@ -536,6 +551,9 @@ const GateWiseCollection = () => {
                                         Ticket No.
                                     </th>
                                     <th className="border-r px-1 py-2 text-center text-[10px] uppercase">
+                                        Trans. Type
+                                    </th>
+                                    <th className="border-r px-1 py-2 text-center text-[10px] uppercase">
                                         Time
                                     </th>
                                     <th className="border-r px-1 py-2 text-center text-[10px] uppercase">
@@ -567,7 +585,7 @@ const GateWiseCollection = () => {
                                     </th>
                                 </tr>
                             </thead>
-                            <tbody className="bg-white">{renderTableBody()}</tbody>
+                            <tbody className="bg-card">{renderTableBody()}</tbody>
                         </table>
                     </div>
                 </>

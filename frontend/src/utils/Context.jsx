@@ -20,6 +20,19 @@ const ContextProvider = ({ children }) => {
         uuid: null,
         isNetworkError: false,
     });
+    const [darkMode, setDarkMode] = useState(() => {
+        const saved = localStorage.getItem("darkMode");
+        return saved ? JSON.parse(saved) : false;
+    });
+
+    useEffect(() => {
+        if (darkMode) {
+            document.documentElement.classList.add("dark");
+        } else {
+            document.documentElement.classList.remove("dark");
+        }
+        localStorage.setItem("darkMode", JSON.stringify(darkMode));
+    }, [darkMode]);
 
     const setRowsPerPage = (pageKey, value) => {
         const newMap = { ...rowsPerPageMap, [pageKey]: value };
@@ -109,6 +122,8 @@ const ContextProvider = ({ children }) => {
         machineID,
         setMachineID,
         getMachineID,
+        darkMode,
+        setDarkMode,
     };
 
     return <Context.Provider value={value}>{children}</Context.Provider>;

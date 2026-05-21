@@ -82,11 +82,11 @@
         const showCol = (key) => !visibleCols || visibleCols.includes(key);
         
         let totalCols = 0;
-        const colList = ['SrNo', 'Transaction_ID', 'Vehicle_TYPE', 'Vehicle_No', 'Mobile_No', 'Transporter_Name', 'Remarks', 'Entry_Gate_DTM', 'Entry_Gate_Name', 'Exit_Gate_DTM', 'Exit_Gate_Name', 'Total_Amount'];
+        const colList = ['SrNo', 'Transaction_ID', 'Transaction_Type', 'Vehicle_TYPE', 'Vehicle_No', 'Mobile_No', 'Transporter_Name', 'Remarks', 'Entry_Gate_DTM', 'Entry_Gate_Name', 'Exit_Gate_DTM', 'Exit_Gate_Name', 'Total_Amount'];
         colList.forEach(k => { if(showCol(k)) totalCols++; });
 
         let totalLabelColspan = 0;
-        const labelCols = ['SrNo', 'Transaction_ID', 'Vehicle_TYPE', 'Vehicle_No', 'Mobile_No', 'Transporter_Name', 'Remarks', 'Entry_Gate_DTM', 'Entry_Gate_Name', 'Exit_Gate_DTM', 'Exit_Gate_Name'];
+        const labelCols = ['SrNo', 'Transaction_ID', 'Transaction_Type', 'Vehicle_TYPE', 'Vehicle_No', 'Mobile_No', 'Transporter_Name', 'Remarks', 'Entry_Gate_DTM', 'Entry_Gate_Name', 'Exit_Gate_DTM', 'Exit_Gate_Name'];
         labelCols.forEach(k => { if(showCol(k)) totalLabelColspan++; });
     %>
 
@@ -110,6 +110,7 @@
             <td style="width: 33%; text-align: center;">
                 <div>Vehicle Type : <%= filters.vehicleType || 'ALL' %></div>
                 <div style="margin-top: 5px;">Trans. Type : <%= filters.transactionType || 'Entry Only + Entry & Exit' %></div>
+                <div style="margin-top: 5px;">Payment Type : <span style="text-transform: capitalize;"><%= filters.paymentType || 'ALL' %></span></div>
             </td>
             <td style="width: 34%; text-align: right;">
                 <div>From Date/Time: <%= filters.fromDate || 'ALL' %></div>
@@ -123,6 +124,7 @@
             <tr>
                 <% if(showCol('SrNo')) { %><th style="width: 3%;">SR.</th><% } %>
                 <% if(showCol('Transaction_ID')) { %><th style="width: 8%;">TICKET NO.</th><% } %>
+                <% if(showCol('Transaction_Type')) { %><th style="width: 8%;">TRANS. TYPE</th><% } %>
                 <% if(showCol('Vehicle_TYPE')) { %><th style="width: 8%;">VEHICLE TYPE</th><% } %>
                 <% if(showCol('Vehicle_No')) { %><th style="width: 7%;">VEHICLE NO.</th><% } %>
                 <% if(showCol('Mobile_No')) { %><th style="width: 8%;">MOBILE NO.</th><% } %>
@@ -140,6 +142,7 @@
                 <tr>
                     <% if(showCol('SrNo')) { %><td><%= index + 1 %></td><% } %>
                     <% if(showCol('Transaction_ID')) { %><td><%= tx.Transaction_ID %></td><% } %>
+                    <% if(showCol('Transaction_Type')) { %><td><%= tx.Transaction_Type ? tx.Transaction_Type.toUpperCase() : '--' %></td><% } %>
                     <% if(showCol('Vehicle_TYPE')) { %><td><%= tx.Vehicle_TYPE || '' %></td><% } %>
                     <% if(showCol('Vehicle_No')) { %><td><%= tx.Vehicle_No || '' %></td><% } %>
                     <% if(showCol('Mobile_No')) { %><td><%= tx.Mobile_No || '' %></td><% } %>
