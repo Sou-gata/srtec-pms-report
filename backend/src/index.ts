@@ -6,8 +6,8 @@ const fs = require("fs");
 const envPath = fs.existsSync(path.resolve(__dirname, ".env"))
     ? path.resolve(__dirname, ".env")
     : fs.existsSync(path.resolve(__dirname, "../.env"))
-    ? path.resolve(__dirname, "../.env")
-    : path.resolve(process.cwd(), ".env");
+      ? path.resolve(__dirname, "../.env")
+      : path.resolve(process.cwd(), ".env");
 
 require("dotenv").config({ path: envPath });
 
@@ -17,7 +17,13 @@ import globalErrorHandler from "./utils/globarErrorHandler";
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(cors({ origin: true, credentials: true, exposedHeaders: ["Content-Disposition"] }));
+app.use(
+    cors({
+        origin: true,
+        credentials: true,
+        exposedHeaders: ["Content-Disposition"],
+    })
+);
 app.use(express.json({ limit: "500kb" }));
 app.use(express.urlencoded({ extended: true, limit: "500kb" }));
 app.use(express.static(path.join(__dirname, "../public")));
@@ -29,7 +35,10 @@ app.use("/api/v1/pdf", require("./routes/pdf.routes"));
 
 // Asset Download Route
 app.get("/api/v1/assets/download-exe", (req: Request, res: Response) => {
-    const filePath = path.join(__dirname, "../public/assets/SRTECPMSAgent_Setup.exe");
+    const filePath = path.join(
+        __dirname,
+        "../public/assets/SRTECPMSAgent_Setup.exe"
+    );
     res.download(filePath, "SRTECPMSAgent_Setup.exe", (err) => {
         if (err) {
             console.error("File download error:", err);
@@ -38,6 +47,11 @@ app.get("/api/v1/assets/download-exe", (req: Request, res: Response) => {
             }
         }
     });
+});
+
+// Fallback route for SPA client-side routing (React Router)
+app.get(/^\/(?!api).*/, (req: Request, res: Response) => {
+    res.sendFile(path.join(__dirname, "../public/index.html"));
 });
 
 app.use(globalErrorHandler);

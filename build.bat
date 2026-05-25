@@ -34,20 +34,25 @@ if %ERRORLEVEL% neq 0 (
 )
 
 echo [4/5] Copying files to dist...
-xcopy /s /e /y "%FRONTEND_DIR%\dist" "%DIST_DIR%\public"
-copy "%BACKEND_DIR%\dist\server.js" "%DIST_DIR%\backend\server.js"
+xcopy /s /e /y "%FRONTEND_DIR%\dist" "%DIST_DIR%\public">nul
+copy "%BACKEND_DIR%\dist\server.js" "%DIST_DIR%\backend\server.js">nul
 if exist "%BACKEND_DIR%\.env" (
-    copy "%BACKEND_DIR%\.env" "%DIST_DIR%\backend\.env"
+    copy "%BACKEND_DIR%\.env" "%DIST_DIR%\backend\.env">nul
 )
 :: Copy package files for dependencies
-copy "%BACKEND_DIR%\package.json" "%DIST_DIR%\backend\package.json"
-copy "%BACKEND_DIR%\package-lock.json" "%DIST_DIR%\backend\package-lock.json"
+copy "%BACKEND_DIR%\package.json" "%DIST_DIR%\backend\package.json">nul
+copy "%BACKEND_DIR%\package-lock.json" "%DIST_DIR%\backend\package-lock.json">nul
 
-echo [5/5] Installing production dependencies for backend...
-cd /d "%DIST_DIR%\backend"
-call npm.cmd install --production
+:: Copy EJS templates for PDF reports
+mkdir "%DIST_DIR%\templates">nul
+xcopy /s /e /y "%BACKEND_DIR%\src\templates" "%DIST_DIR%\templates">nul
 
-echo [6/6] Creating start.bat in dist...
+
+@REM echo [5/5] Installing production dependencies for backend...
+@REM cd /d "%DIST_DIR%\backend"
+@REM call npm.cmd install --production
+
+echo [5/5] Creating start.bat in dist...
 
 :: Try to find PORT in .env
 set PORT=3000
@@ -81,4 +86,6 @@ echo    Build Successful!
 echo    Location: %DIST_DIR%
 echo    Run start.bat inside dist to launch.
 echo ==========================================
-pause
+echo\
+echo\
+echo\

@@ -54,6 +54,19 @@ const TransactionFilter = ({
         handleInputChange(field, newDate);
     };
 
+    const handleInteractOutside = (event) => {
+        const target = event.target;
+        if (
+            target instanceof Element &&
+            (target.closest('[class*="tp-ui"]') ||
+                target.closest('[class*="timepicker"]') ||
+                target.closest('.timepicker-ui-modal') ||
+                target.closest('.tp-ui-modal'))
+        ) {
+            event.preventDefault();
+        }
+    };
+
     return (
         <div className="w-full border rounded-md bg-card overflow-hidden shadow-sm">
             <div
@@ -388,6 +401,7 @@ const TransactionFilter = ({
                                                 <PopoverContent
                                                     className="w-auto p-0"
                                                     align="start"
+                                                    onInteractOutside={handleInteractOutside}
                                                 >
                                                     <Calendar
                                                         mode="single"
@@ -440,6 +454,7 @@ const TransactionFilter = ({
                                                 <PopoverContent
                                                     className="w-auto p-0"
                                                     align="start"
+                                                    onInteractOutside={handleInteractOutside}
                                                 >
                                                     <Calendar
                                                         mode="single"
@@ -502,6 +517,7 @@ const TransactionFilter = ({
                                                 <PopoverContent
                                                     className="w-auto p-0"
                                                     align="start"
+                                                    onInteractOutside={handleInteractOutside}
                                                 >
                                                     <Calendar
                                                         mode="single"
@@ -553,6 +569,7 @@ const TransactionFilter = ({
                                                 <PopoverContent
                                                     className="w-auto p-0"
                                                     align="start"
+                                                    onInteractOutside={handleInteractOutside}
                                                 >
                                                     <Calendar
                                                         mode="single"

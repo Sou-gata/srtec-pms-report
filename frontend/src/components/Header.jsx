@@ -24,7 +24,7 @@ const Header = ({ isSidebarExpanded, setIsSidebarExpanded }) => {
             <div className="flex items-center gap-3">
                 <button
                     onClick={() => setDarkMode(!darkMode)}
-                    className="p-2.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-accent border border-transparent hover:border-border transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer flex items-center justify-center"
+                    className="p-2.5 bg-card rounded-xl text-muted-foreground hover:text-foreground hover:bg-accent border border-transparent hover:border-border transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer flex items-center justify-center"
                     aria-label="Toggle Theme"
                 >
                     {darkMode ? (
@@ -33,7 +33,7 @@ const Header = ({ isSidebarExpanded, setIsSidebarExpanded }) => {
                         <Moon size={18} className="text-indigo-600" />
                     )}
                 </button>
-                <button className="flex items-center gap-3 p-1.5 rounded-2xl hover:bg-accent transition-all pl-1.5 pr-4 border border-transparent hover:border-border shadow-sm hover:shadow-md">
+                <button className="flex bg-card items-center gap-3 p-1.5 rounded-2xl hover:bg-accent transition-all pl-1.5 pr-4 border border-transparent hover:border-border shadow-sm hover:shadow-md">
                     <div className="w-9 h-9 rounded-xl bg-linear-to-tr from-primary to-indigo-600 flex items-center justify-center text-primary-foreground shadow-lg shadow-primary/20">
                         <User size={20} />
                     </div>

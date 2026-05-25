@@ -4,41 +4,50 @@ import ApiResponse from "../utils/ApiResponse";
 import asyncHandler from "../utils/asyncHandler";
 import helperFunctions from "../utils/helperFunctions";
 
-const getTransactionReport = asyncHandler(async (req: Request, res: Response) => {
-    const {
-        entryChecked,
-        exitChecked,
-        entryFromDate: rawEntryFromDate,
-        entryToDate: rawEntryToDate,
-        exitFromDate: rawExitFromDate,
-        exitToDate: rawExitToDate,
-        entryGate,
-        exitGate,
-        vehicleType,
-        operator,
-        vehicleNo,
-        ticketNo,
-        paymentType,
-        page = 1,
-        limit = 10,
-        agencyId = 1,
-        sortBy = "Entry_Gate_DTM",
-        sortOrder = "DESC",
-    } = req.query;
+const getTransactionReport = asyncHandler(
+    async (req: Request, res: Response) => {
+        const {
+            entryChecked,
+            exitChecked,
+            entryFromDate: rawEntryFromDate,
+            entryToDate: rawEntryToDate,
+            exitFromDate: rawExitFromDate,
+            exitToDate: rawExitToDate,
+            entryGate,
+            exitGate,
+            vehicleType,
+            operator,
+            vehicleNo,
+            ticketNo,
+            paymentType,
+            page = 1,
+            limit = 10,
+            agencyId = 1,
+            sortBy = "Entry_Gate_DTM",
+            sortOrder = "DESC",
+        } = req.query;
 
-    const isEntry = entryChecked === "true";
-    const isExit = exitChecked === "true";
+        const isEntry = entryChecked === "true";
+        const isExit = exitChecked === "true";
 
-    const entryFromDate = helperFunctions.parseToLocalSQLDate(rawEntryFromDate as string);
-    const entryToDate = helperFunctions.parseToLocalSQLDate(rawEntryToDate as string);
-    const exitFromDate = helperFunctions.parseToLocalSQLDate(rawExitFromDate as string);
-    const exitToDate = helperFunctions.parseToLocalSQLDate(rawExitToDate as string);
+        const entryFromDate = helperFunctions.parseToLocalSQLDate(
+            rawEntryFromDate as string
+        );
+        const entryToDate = helperFunctions.parseToLocalSQLDate(
+            rawEntryToDate as string
+        );
+        const exitFromDate = helperFunctions.parseToLocalSQLDate(
+            rawExitFromDate as string
+        );
+        const exitToDate = helperFunctions.parseToLocalSQLDate(
+            rawExitToDate as string
+        );
 
-    const pool = await poolPromise;
+        const pool = await poolPromise;
 
-    const request = pool.request();
+        const request = pool.request();
 
-    let query = `
+        let query = `
         SELECT 
             a.[SrNo],
             a.[SQL_DTM],
@@ -70,7 +79,7 @@ const getTransactionReport = asyncHandler(async (req: Request, res: Response) =>
             a.[S_GST_Amount],
             a.[Round_Off],
             a.[Total_Amount],
-            ${process.env.TRANSACTION_TYPE !== 'false' ? 'a.[Transaction_Type]' : 'NULL AS [Transaction_Type]'},
+            ${process.env.TRANSACTION_TYPE !== "false" ? "a.[Transaction_Type]" : "NULL AS [Transaction_Type]"},
             a.[Remark],
             u.[User_ID],
             u.[User_Name],
@@ -85,7 +94,7 @@ const getTransactionReport = asyncHandler(async (req: Request, res: Response) =>
         WHERE a.Agency_ID = @agencyId
     `;
 
-    let countQuery = `
+        let countQuery = `
         SELECT COUNT(*) as total, ISNULL(SUM(a.Total_Amount), 0) as totalAmountSum
         FROM [Data_Transaction] a
         LEFT JOIN [Master_User] u ON a.Entry_Gate_UID = u.User_ID AND a.Agency_ID = u.Agency_ID
@@ -93,287 +102,302 @@ const getTransactionReport = asyncHandler(async (req: Request, res: Response) =>
         WHERE a.Agency_ID = @agencyId
     `;
 
-    request.input("agencyId", agencyId);
+        request.input("agencyId", agencyId);
 
-    if (isEntry && isExit) {
-        if (entryFromDate) {
-            query += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
-            countQuery += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
-            request.input("entryFromDate", entryFromDate);
+        if (isEntry && isExit) {
+            if (entryFromDate) {
+                query += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
+                countQuery += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
+                request.input("entryFromDate", entryFromDate);
+            }
+            if (entryToDate) {
+                query += ` AND a.Entry_Gate_DTM <= @entryToDate`;
+                countQuery += ` AND a.Entry_Gate_DTM <= @entryToDate`;
+                request.input("entryToDate", entryToDate);
+            }
+            if (exitFromDate) {
+                query += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
+                countQuery += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
+                request.input("exitFromDate", exitFromDate);
+            }
+            if (exitToDate) {
+                query += ` AND a.Exit_Gate_DTM <= @exitToDate`;
+                countQuery += ` AND a.Exit_Gate_DTM <= @exitToDate`;
+                request.input("exitToDate", exitToDate);
+            }
+        } else if (isEntry) {
+            if (entryFromDate) {
+                query += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
+                countQuery += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
+                request.input("entryFromDate", entryFromDate);
+            }
+            if (entryToDate) {
+                query += ` AND a.Entry_Gate_DTM <= @entryToDate`;
+                countQuery += ` AND a.Entry_Gate_DTM <= @entryToDate`;
+                request.input("entryToDate", entryToDate);
+            }
+        } else if (isExit) {
+            if (exitFromDate) {
+                query += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
+                countQuery += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
+                request.input("exitFromDate", exitFromDate);
+            }
+            if (exitToDate) {
+                query += ` AND a.Exit_Gate_DTM <= @exitToDate`;
+                countQuery += ` AND a.Exit_Gate_DTM <= @exitToDate`;
+                request.input("exitToDate", exitToDate);
+            }
         }
-        if (entryToDate) {
-            query += ` AND a.Entry_Gate_DTM <= @entryToDate`;
-            countQuery += ` AND a.Entry_Gate_DTM <= @entryToDate`;
-            request.input("entryToDate", entryToDate);
+
+        if (entryGate) {
+            query += ` AND a.Entry_Gate_ID = @entryGate`;
+            countQuery += ` AND a.Entry_Gate_ID = @entryGate`;
+            request.input("entryGate", entryGate);
         }
-        if (exitFromDate) {
-            query += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
-            countQuery += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
-            request.input("exitFromDate", exitFromDate);
+
+        if (exitGate) {
+            query += ` AND a.Exit_Gate_ID = @exitGate`;
+            countQuery += ` AND a.Exit_Gate_ID = @exitGate`;
+            request.input("exitGate", exitGate);
         }
-        if (exitToDate) {
-            query += ` AND a.Exit_Gate_DTM <= @exitToDate`;
-            countQuery += ` AND a.Exit_Gate_DTM <= @exitToDate`;
-            request.input("exitToDate", exitToDate);
+
+        if (vehicleType) {
+            query += ` AND a.Vehicle_ID = @vehicleType`;
+            countQuery += ` AND a.Vehicle_ID = @vehicleType`;
+            request.input("vehicleType", vehicleType);
         }
-    } else if (isEntry) {
-        if (entryFromDate) {
-            query += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
-            countQuery += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
-            request.input("entryFromDate", entryFromDate);
+
+        if (operator) {
+            query += ` AND a.Entry_Gate_UID = @operator`;
+            countQuery += ` AND a.Entry_Gate_UID = @operator`;
+            request.input("operator", operator);
         }
-        if (entryToDate) {
-            query += ` AND a.Entry_Gate_DTM <= @entryToDate`;
-            countQuery += ` AND a.Entry_Gate_DTM <= @entryToDate`;
-            request.input("entryToDate", entryToDate);
+
+        if (vehicleNo) {
+            query += ` AND a.Vehicle_No LIKE @vehicleNo`;
+            countQuery += ` AND a.Vehicle_No LIKE @vehicleNo`;
+            request.input("vehicleNo", `%${vehicleNo}%`);
         }
-    } else if (isExit) {
-        if (exitFromDate) {
-            query += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
-            countQuery += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
-            request.input("exitFromDate", exitFromDate);
+
+        if (ticketNo) {
+            query += ` AND a.Transaction_ID LIKE @ticketNo`;
+            countQuery += ` AND a.Transaction_ID LIKE @ticketNo`;
+            request.input("ticketNo", `%${ticketNo}%`);
         }
-        if (exitToDate) {
-            query += ` AND a.Exit_Gate_DTM <= @exitToDate`;
-            countQuery += ` AND a.Exit_Gate_DTM <= @exitToDate`;
-            request.input("exitToDate", exitToDate);
+
+        if (paymentType && process.env.TRANSACTION_TYPE !== "false") {
+            query += ` AND a.Transaction_Type = @paymentType`;
+            countQuery += ` AND a.Transaction_Type = @paymentType`;
+            request.input("paymentType", paymentType);
         }
-    }
 
-    if (entryGate) {
-        query += ` AND a.Entry_Gate_ID = @entryGate`;
-        countQuery += ` AND a.Entry_Gate_ID = @entryGate`;
-        request.input("entryGate", entryGate);
-    }
+        const pageNum = parseInt(page as string, 10) || 1;
+        const limitNum = parseInt(limit as string, 10) || 10;
+        const offset = (pageNum - 1) * limitNum;
 
-    if (exitGate) {
-        query += ` AND a.Exit_Gate_ID = @exitGate`;
-        countQuery += ` AND a.Exit_Gate_ID = @exitGate`;
-        request.input("exitGate", exitGate);
-    }
+        // Map frontend column keys to database columns
+        const sortableColumns: { [key: string]: string } = {
+            Vehicle_TYPE: "b.Vehicle_TYPE",
+            Entry_Gate_DTM: "a.Entry_Gate_DTM",
+            Exit_Gate_DTM: "a.Exit_Gate_DTM",
+            Parking_Time: "a.Parking_Time",
+            Night_Amount: "a.Night_Amount",
+            Total_Amount: "a.Total_Amount",
+        };
 
-    if (vehicleType) {
-        query += ` AND a.Vehicle_ID = @vehicleType`;
-        countQuery += ` AND a.Vehicle_ID = @vehicleType`;
-        request.input("vehicleType", vehicleType);
-    }
+        const validatedSortBy =
+            sortableColumns[sortBy as string] || "a.SQL_DTM";
+        const validatedSortOrder =
+            (sortOrder as string)?.toUpperCase() === "ASC" ? "ASC" : "DESC";
 
-    if (operator) {
-        query += ` AND a.Entry_Gate_UID = @operator`;
-        countQuery += ` AND a.Entry_Gate_UID = @operator`;
-        request.input("operator", operator);
-    }
+        query += ` ORDER BY ${validatedSortBy} ${validatedSortOrder} OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY;`;
 
-    if (vehicleNo) {
-        query += ` AND a.Vehicle_No LIKE @vehicleNo`;
-        countQuery += ` AND a.Vehicle_No LIKE @vehicleNo`;
-        request.input("vehicleNo", `%${vehicleNo}%`);
-    }
+        request.input("offset", offset);
+        request.input("limit", limitNum);
 
-    if (ticketNo) {
-        query += ` AND a.Transaction_ID LIKE @ticketNo`;
-        countQuery += ` AND a.Transaction_ID LIKE @ticketNo`;
-        request.input("ticketNo", `%${ticketNo}%`);
-    }
+        const countRequest = pool.request();
+        countRequest.input("agencyId", agencyId);
+        if (isEntry && isExit) {
+            if (entryFromDate)
+                countRequest.input("entryFromDate", entryFromDate);
+            if (entryToDate) countRequest.input("entryToDate", entryToDate);
+            if (exitFromDate) countRequest.input("exitFromDate", exitFromDate);
+            if (exitToDate) countRequest.input("exitToDate", exitToDate);
+        } else if (isEntry) {
+            if (entryFromDate)
+                countRequest.input("entryFromDate", entryFromDate);
+            if (entryToDate) countRequest.input("entryToDate", entryToDate);
+        } else if (isExit) {
+            if (exitFromDate) countRequest.input("exitFromDate", exitFromDate);
+            if (exitToDate) countRequest.input("exitToDate", exitToDate);
+        }
+        if (entryGate) countRequest.input("entryGate", entryGate);
+        if (exitGate) countRequest.input("exitGate", exitGate);
+        if (vehicleType) countRequest.input("vehicleType", vehicleType);
+        if (operator) countRequest.input("operator", operator);
+        if (vehicleNo) countRequest.input("vehicleNo", `%${vehicleNo}%`);
+        if (ticketNo) countRequest.input("ticketNo", `%${ticketNo}%`);
+        if (paymentType && process.env.TRANSACTION_TYPE !== "false")
+            countRequest.input("paymentType", paymentType);
 
-    if (paymentType && process.env.TRANSACTION_TYPE !== 'false') {
-        query += ` AND a.Transaction_Type = @paymentType`;
-        countQuery += ` AND a.Transaction_Type = @paymentType`;
-        request.input("paymentType", paymentType);
-    }
+        const [dataResult, countResult] = await Promise.all([
+            request.query(query),
+            countRequest.query(countQuery),
+        ]);
 
-    const pageNum = parseInt(page as string, 10) || 1;
-    const limitNum = parseInt(limit as string, 10) || 10;
-    const offset = (pageNum - 1) * limitNum;
+        const total = countResult.recordset[0].total;
+        const totalAmountSum = countResult.recordset[0].totalAmountSum || 0;
+        const totalPages = Math.ceil(total / limitNum);
 
-    // Map frontend column keys to database columns
-    const sortableColumns: { [key: string]: string } = {
-        Vehicle_TYPE: "b.Vehicle_TYPE",
-        Entry_Gate_DTM: "a.Entry_Gate_DTM",
-        Exit_Gate_DTM: "a.Exit_Gate_DTM",
-        Parking_Time: "a.Parking_Time",
-        Night_Amount: "a.Night_Amount",
-        Total_Amount: "a.Total_Amount",
-    };
-
-    const validatedSortBy = sortableColumns[sortBy as string] || "a.SQL_DTM";
-    const validatedSortOrder = (sortOrder as string)?.toUpperCase() === "ASC" ? "ASC" : "DESC";
-
-    query += ` ORDER BY ${validatedSortBy} ${validatedSortOrder} OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY;`;
-
-    request.input("offset", offset);
-    request.input("limit", limitNum);
-
-    const countRequest = pool.request();
-    countRequest.input("agencyId", agencyId);
-    if (isEntry && isExit) {
-        if (entryFromDate) countRequest.input("entryFromDate", entryFromDate);
-        if (entryToDate) countRequest.input("entryToDate", entryToDate);
-        if (exitFromDate) countRequest.input("exitFromDate", exitFromDate);
-        if (exitToDate) countRequest.input("exitToDate", exitToDate);
-    } else if (isEntry) {
-        if (entryFromDate) countRequest.input("entryFromDate", entryFromDate);
-        if (entryToDate) countRequest.input("entryToDate", entryToDate);
-    } else if (isExit) {
-        if (exitFromDate) countRequest.input("exitFromDate", exitFromDate);
-        if (exitToDate) countRequest.input("exitToDate", exitToDate);
-    }
-    if (entryGate) countRequest.input("entryGate", entryGate);
-    if (exitGate) countRequest.input("exitGate", exitGate);
-    if (vehicleType) countRequest.input("vehicleType", vehicleType);
-    if (operator) countRequest.input("operator", operator);
-    if (vehicleNo) countRequest.input("vehicleNo", `%${vehicleNo}%`);
-    if (ticketNo) countRequest.input("ticketNo", `%${ticketNo}%`);
-    if (paymentType && process.env.TRANSACTION_TYPE !== 'false') countRequest.input("paymentType", paymentType);
-
-    const [dataResult, countResult] = await Promise.all([
-        request.query(query),
-        countRequest.query(countQuery),
-    ]);
-
-    const total = countResult.recordset[0].total;
-    const totalAmountSum = countResult.recordset[0].totalAmountSum || 0;
-    const totalPages = Math.ceil(total / limitNum);
-
-    new ApiResponse(
-        200,
-        {
-            data: dataResult.recordset,
-            totalAmount: totalAmountSum,
-            pagination: {
-                currentPage: pageNum,
-                totalPages,
-                totalItems: total,
-                itemsPerPage: limitNum,
+        new ApiResponse(
+            200,
+            {
+                data: dataResult.recordset,
+                totalAmount: totalAmountSum,
+                pagination: {
+                    currentPage: pageNum,
+                    totalPages,
+                    totalItems: total,
+                    itemsPerPage: limitNum,
+                },
             },
-        },
-        "Transaction details fetched successfully"
-    ).send(res);
-});
+            "Transaction details fetched successfully"
+        ).send(res);
+    }
+);
 
-const getGateWiseCollectionReport = asyncHandler(async (req: Request, res: Response) => {
-    const {
-        entryChecked,
-        exitChecked,
-        entryFromDate: rawEntryFromDate,
-        entryToDate: rawEntryToDate,
-        exitFromDate: rawExitFromDate,
-        exitToDate: rawExitToDate,
-        entryGate,
-        exitGate,
-        vehicleType,
-        operator,
-        vehicleNo,
-        ticketNo,
-        paymentType,
-        agencyId = 1,
-        page = 1,
-        limit = 5,
-    } = req.query;
+const getGateWiseCollectionReport = asyncHandler(
+    async (req: Request, res: Response) => {
+        const {
+            entryChecked,
+            exitChecked,
+            entryFromDate: rawEntryFromDate,
+            entryToDate: rawEntryToDate,
+            exitFromDate: rawExitFromDate,
+            exitToDate: rawExitToDate,
+            entryGate,
+            exitGate,
+            vehicleType,
+            operator,
+            vehicleNo,
+            ticketNo,
+            paymentType,
+            agencyId = 1,
+            page = 1,
+            limit = 5,
+        } = req.query;
 
-    const isEntry = entryChecked === "true";
-    const isExit = exitChecked === "true";
+        const isEntry = entryChecked === "true";
+        const isExit = exitChecked === "true";
 
-    const entryFromDate = helperFunctions.parseToLocalSQLDate(rawEntryFromDate as string);
-    const entryToDate = helperFunctions.parseToLocalSQLDate(rawEntryToDate as string);
-    const exitFromDate = helperFunctions.parseToLocalSQLDate(rawExitFromDate as string);
-    const exitToDate = helperFunctions.parseToLocalSQLDate(rawExitToDate as string);
+        const entryFromDate = helperFunctions.parseToLocalSQLDate(
+            rawEntryFromDate as string
+        );
+        const entryToDate = helperFunctions.parseToLocalSQLDate(
+            rawEntryToDate as string
+        );
+        const exitFromDate = helperFunctions.parseToLocalSQLDate(
+            rawExitFromDate as string
+        );
+        const exitToDate = helperFunctions.parseToLocalSQLDate(
+            rawExitToDate as string
+        );
 
-    const pool = await poolPromise;
-    const request = pool.request();
+        const pool = await poolPromise;
+        const request = pool.request();
 
-    const pageNum = parseInt(page as string, 10) || 1;
-    const limitNum = parseInt(limit as string, 10) || 5;
-    const offset = (pageNum - 1) * limitNum;
+        const pageNum = parseInt(page as string, 10) || 1;
+        const limitNum = parseInt(limit as string, 10) || 5;
+        const offset = (pageNum - 1) * limitNum;
 
-    let filterClause = `
+        let filterClause = `
         WHERE a.Agency_ID = @agencyId
         AND a.Exit_Gate_DTM IS NOT NULL
     `;
 
-    request.input("agencyId", agencyId);
+        request.input("agencyId", agencyId);
 
-    if (isEntry && isExit) {
-        if (entryFromDate) {
-            filterClause += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
-            request.input("entryFromDate", entryFromDate);
+        if (isEntry && isExit) {
+            if (entryFromDate) {
+                filterClause += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
+                request.input("entryFromDate", entryFromDate);
+            }
+            if (entryToDate) {
+                filterClause += ` AND a.Entry_Gate_DTM <= @entryToDate`;
+                request.input("entryToDate", entryToDate);
+            }
+            if (exitFromDate) {
+                filterClause += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
+                request.input("exitFromDate", exitFromDate);
+            }
+            if (exitToDate) {
+                filterClause += ` AND a.Exit_Gate_DTM <= @exitToDate`;
+                request.input("exitToDate", exitToDate);
+            }
+        } else if (isEntry) {
+            if (entryFromDate) {
+                filterClause += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
+                request.input("entryFromDate", entryFromDate);
+            }
+            if (entryToDate) {
+                filterClause += ` AND a.Entry_Gate_DTM <= @entryToDate`;
+                request.input("entryToDate", entryToDate);
+            }
+        } else if (isExit) {
+            if (exitFromDate) {
+                filterClause += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
+                request.input("exitFromDate", exitFromDate);
+            }
+            if (exitToDate) {
+                filterClause += ` AND a.Exit_Gate_DTM <= @exitToDate`;
+                request.input("exitToDate", exitToDate);
+            }
         }
-        if (entryToDate) {
-            filterClause += ` AND a.Entry_Gate_DTM <= @entryToDate`;
-            request.input("entryToDate", entryToDate);
+
+        if (entryGate) {
+            filterClause += ` AND a.Entry_Gate_ID = @entryGate`;
+            request.input("entryGate", entryGate);
         }
-        if (exitFromDate) {
-            filterClause += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
-            request.input("exitFromDate", exitFromDate);
+
+        if (exitGate) {
+            filterClause += ` AND a.Exit_Gate_ID = @exitGate`;
+            request.input("exitGate", exitGate);
         }
-        if (exitToDate) {
-            filterClause += ` AND a.Exit_Gate_DTM <= @exitToDate`;
-            request.input("exitToDate", exitToDate);
+
+        if (vehicleType) {
+            filterClause += ` AND a.Vehicle_ID = @vehicleType`;
+            request.input("vehicleType", vehicleType);
         }
-    } else if (isEntry) {
-        if (entryFromDate) {
-            filterClause += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
-            request.input("entryFromDate", entryFromDate);
+
+        if (operator) {
+            filterClause += ` AND a.Exit_Gate_UID = @operator`;
+            request.input("operator", operator);
         }
-        if (entryToDate) {
-            filterClause += ` AND a.Entry_Gate_DTM <= @entryToDate`;
-            request.input("entryToDate", entryToDate);
+
+        if (vehicleNo) {
+            filterClause += ` AND a.Vehicle_No LIKE @vehicleNo`;
+            request.input("vehicleNo", `%${vehicleNo}%`);
         }
-    } else if (isExit) {
-        if (exitFromDate) {
-            filterClause += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
-            request.input("exitFromDate", exitFromDate);
+
+        if (ticketNo) {
+            filterClause += ` AND a.Transaction_ID LIKE @ticketNo`;
+            request.input("ticketNo", `%${ticketNo}%`);
         }
-        if (exitToDate) {
-            filterClause += ` AND a.Exit_Gate_DTM <= @exitToDate`;
-            request.input("exitToDate", exitToDate);
+
+        if (paymentType && process.env.TRANSACTION_TYPE !== "false") {
+            filterClause += ` AND a.Transaction_Type = @paymentType`;
+            request.input("paymentType", paymentType);
         }
-    }
 
-    if (entryGate) {
-        filterClause += ` AND a.Entry_Gate_ID = @entryGate`;
-        request.input("entryGate", entryGate);
-    }
-
-    if (exitGate) {
-        filterClause += ` AND a.Exit_Gate_ID = @exitGate`;
-        request.input("exitGate", exitGate);
-    }
-
-    if (vehicleType) {
-        filterClause += ` AND a.Vehicle_ID = @vehicleType`;
-        request.input("vehicleType", vehicleType);
-    }
-
-    if (operator) {
-        filterClause += ` AND a.Exit_Gate_UID = @operator`;
-        request.input("operator", operator);
-    }
-
-    if (vehicleNo) {
-        filterClause += ` AND a.Vehicle_No LIKE @vehicleNo`;
-        request.input("vehicleNo", `%${vehicleNo}%`);
-    }
-
-    if (ticketNo) {
-        filterClause += ` AND a.Transaction_ID LIKE @ticketNo`;
-        request.input("ticketNo", `%${ticketNo}%`);
-    }
-
-    if (paymentType && process.env.TRANSACTION_TYPE !== 'false') {
-        filterClause += ` AND a.Transaction_Type = @paymentType`;
-        request.input("paymentType", paymentType);
-    }
-
-    // 1. Get total count of unique dates
-    const countQuery = `
+        // 1. Get total count of unique dates
+        const countQuery = `
         SELECT COUNT(DISTINCT CAST(a.Exit_Gate_DTM AS DATE)) as totalDates
         FROM [Data_Transaction] a
         ${filterClause}
     `;
 
-    // 2. Get the paginated unique dates
-    const datesQuery = `
+        // 2. Get the paginated unique dates
+        const datesQuery = `
         SELECT DISTINCT CAST(a.Exit_Gate_DTM AS DATE) as CollectionDate
         FROM [Data_Transaction] a
         ${filterClause}
@@ -381,65 +405,68 @@ const getGateWiseCollectionReport = asyncHandler(async (req: Request, res: Respo
         OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY
     `;
 
-    request.input("offset", offset);
-    request.input("limit", limitNum);
+        request.input("offset", offset);
+        request.input("limit", limitNum);
 
-    const [countResult, datesResult] = await Promise.all([
-        request.query(countQuery),
-        request.query(datesQuery),
-    ]);
+        const [countResult, datesResult] = await Promise.all([
+            request.query(countQuery),
+            request.query(datesQuery),
+        ]);
 
-    const totalDates = countResult.recordset[0].totalDates;
-    const targetDates = datesResult.recordset.map(
-        (r: any) => new Date(r.CollectionDate).toISOString().split("T")[0]
-    );
+        const totalDates = countResult.recordset[0].totalDates;
+        const targetDates = datesResult.recordset.map(
+            (r: any) => new Date(r.CollectionDate).toISOString().split("T")[0]
+        );
 
-    if (targetDates.length === 0) {
-        return new ApiResponse(
-            200,
-            {
-                data: [],
-                pagination: {
-                    currentPage: pageNum,
-                    totalPages: 0,
-                    totalItems: 0,
+        if (targetDates.length === 0) {
+            return new ApiResponse(
+                200,
+                {
+                    data: [],
+                    pagination: {
+                        currentPage: pageNum,
+                        totalPages: 0,
+                        totalItems: 0,
+                    },
                 },
-            },
-            "No data found"
-        ).send(res);
-    }
+                "No data found"
+            ).send(res);
+        }
 
-    // 3. Get transactions for the targeted dates
-    const dataRequest = pool.request();
-    dataRequest.input("agencyId", agencyId);
-    if (isEntry && isExit) {
-        if (entryFromDate) dataRequest.input("entryFromDate", entryFromDate);
-        if (entryToDate) dataRequest.input("entryToDate", entryToDate);
-        if (exitFromDate) dataRequest.input("exitFromDate", exitFromDate);
-        if (exitToDate) dataRequest.input("exitToDate", exitToDate);
-    } else if (isEntry) {
-        if (entryFromDate) dataRequest.input("entryFromDate", entryFromDate);
-        if (entryToDate) dataRequest.input("entryToDate", entryToDate);
-    } else if (isExit) {
-        if (exitFromDate) dataRequest.input("exitFromDate", exitFromDate);
-        if (exitToDate) dataRequest.input("exitToDate", exitToDate);
-    }
-    if (entryGate) dataRequest.input("entryGate", entryGate);
-    if (exitGate) dataRequest.input("exitGate", exitGate);
-    if (vehicleType) dataRequest.input("vehicleType", vehicleType);
-    if (operator) dataRequest.input("operator", operator);
-    if (vehicleNo) dataRequest.input("vehicleNo", `%${vehicleNo}%`);
-    if (ticketNo) dataRequest.input("ticketNo", `%${ticketNo}%`);
-    if (paymentType && process.env.TRANSACTION_TYPE !== 'false') dataRequest.input("paymentType", paymentType);
+        // 3. Get transactions for the targeted dates
+        const dataRequest = pool.request();
+        dataRequest.input("agencyId", agencyId);
+        if (isEntry && isExit) {
+            if (entryFromDate)
+                dataRequest.input("entryFromDate", entryFromDate);
+            if (entryToDate) dataRequest.input("entryToDate", entryToDate);
+            if (exitFromDate) dataRequest.input("exitFromDate", exitFromDate);
+            if (exitToDate) dataRequest.input("exitToDate", exitToDate);
+        } else if (isEntry) {
+            if (entryFromDate)
+                dataRequest.input("entryFromDate", entryFromDate);
+            if (entryToDate) dataRequest.input("entryToDate", entryToDate);
+        } else if (isExit) {
+            if (exitFromDate) dataRequest.input("exitFromDate", exitFromDate);
+            if (exitToDate) dataRequest.input("exitToDate", exitToDate);
+        }
+        if (entryGate) dataRequest.input("entryGate", entryGate);
+        if (exitGate) dataRequest.input("exitGate", exitGate);
+        if (vehicleType) dataRequest.input("vehicleType", vehicleType);
+        if (operator) dataRequest.input("operator", operator);
+        if (vehicleNo) dataRequest.input("vehicleNo", `%${vehicleNo}%`);
+        if (ticketNo) dataRequest.input("ticketNo", `%${ticketNo}%`);
+        if (paymentType && process.env.TRANSACTION_TYPE !== "false")
+            dataRequest.input("paymentType", paymentType);
 
-    // We can't easily pass an array to SQL, so we'll use a dynamic IN clause or just filter by date range
-    // Since we have the min and max date from our paginated list, we can filter by that range
-    const minDate = targetDates[0];
-    const maxDate = targetDates[targetDates.length - 1];
-    dataRequest.input("minDate", minDate);
-    dataRequest.input("maxDate", maxDate);
+        // We can't easily pass an array to SQL, so we'll use a dynamic IN clause or just filter by date range
+        // Since we have the min and max date from our paginated list, we can filter by that range
+        const minDate = targetDates[0];
+        const maxDate = targetDates[targetDates.length - 1];
+        dataRequest.input("minDate", minDate);
+        dataRequest.input("maxDate", maxDate);
 
-    let mainQuery = `
+        let mainQuery = `
         SELECT 
             a.[Transaction_ID],
             a.[Vehicle_No],
@@ -453,7 +480,7 @@ const getGateWiseCollectionReport = asyncHandler(async (req: Request, res: Respo
             a.[Night_Amount],
             (ISNULL(a.[C_GST_Amount], 0) + ISNULL(a.[S_GST_Amount], 0)) AS Tax_Amount,
             a.[Total_Amount],
-            ${process.env.TRANSACTION_TYPE !== 'false' ? 'a.[Transaction_Type]' : 'NULL AS [Transaction_Type]'},
+            ${process.env.TRANSACTION_TYPE !== "false" ? "a.[Transaction_Type]" : "NULL AS [Transaction_Type]"},
             u.[User_Name] AS Operator_Name
         FROM [Data_Transaction] a
         LEFT JOIN [Master_Vehicle] b ON a.Vehicle_ID = b.Vehicle_ID AND a.Agency_ID = b.Agency_ID
@@ -465,145 +492,155 @@ const getGateWiseCollectionReport = asyncHandler(async (req: Request, res: Respo
         ORDER BY CAST(a.Exit_Gate_DTM AS DATE) ASC, xg.Gate_Name, u.User_Name, a.Exit_Gate_DTM ASC
     `;
 
-    const dataResult = await dataRequest.query(mainQuery);
+        const dataResult = await dataRequest.query(mainQuery);
 
-    new ApiResponse(
-        200,
-        {
-            data: dataResult.recordset,
-            pagination: {
-                currentPage: pageNum,
-                totalPages: Math.ceil(totalDates / limitNum),
-                totalItems: totalDates,
+        new ApiResponse(
+            200,
+            {
+                data: dataResult.recordset,
+                pagination: {
+                    currentPage: pageNum,
+                    totalPages: Math.ceil(totalDates / limitNum),
+                    totalItems: totalDates,
+                },
             },
-        },
-        "Gate wise collection report fetched successfully"
-    ).send(res);
-});
+            "Gate wise collection report fetched successfully"
+        ).send(res);
+    }
+);
 
-const getGateWiseSummaryReport = asyncHandler(async (req: Request, res: Response) => {
-    const {
-        entryChecked,
-        exitChecked,
-        entryFromDate: rawEntryFromDate,
-        entryToDate: rawEntryToDate,
-        exitFromDate: rawExitFromDate,
-        exitToDate: rawExitToDate,
-        entryGate,
-        exitGate,
-        vehicleType,
-        operator,
-        vehicleNo,
-        ticketNo,
-        paymentType,
-        agencyId = 1,
-        page = 1,
-        limit = 5,
-    } = req.query;
+const getGateWiseSummaryReport = asyncHandler(
+    async (req: Request, res: Response) => {
+        const {
+            entryChecked,
+            exitChecked,
+            entryFromDate: rawEntryFromDate,
+            entryToDate: rawEntryToDate,
+            exitFromDate: rawExitFromDate,
+            exitToDate: rawExitToDate,
+            entryGate,
+            exitGate,
+            vehicleType,
+            operator,
+            vehicleNo,
+            ticketNo,
+            paymentType,
+            agencyId = 1,
+            page = 1,
+            limit = 5,
+        } = req.query;
 
-    const isEntry = entryChecked === "true";
-    const isExit = exitChecked === "true";
+        const isEntry = entryChecked === "true";
+        const isExit = exitChecked === "true";
 
-    const entryFromDate = helperFunctions.parseToLocalSQLDate(rawEntryFromDate as string);
-    const entryToDate = helperFunctions.parseToLocalSQLDate(rawEntryToDate as string);
-    const exitFromDate = helperFunctions.parseToLocalSQLDate(rawExitFromDate as string);
-    const exitToDate = helperFunctions.parseToLocalSQLDate(rawExitToDate as string);
+        const entryFromDate = helperFunctions.parseToLocalSQLDate(
+            rawEntryFromDate as string
+        );
+        const entryToDate = helperFunctions.parseToLocalSQLDate(
+            rawEntryToDate as string
+        );
+        const exitFromDate = helperFunctions.parseToLocalSQLDate(
+            rawExitFromDate as string
+        );
+        const exitToDate = helperFunctions.parseToLocalSQLDate(
+            rawExitToDate as string
+        );
 
-    const pool = await poolPromise;
-    const request = pool.request();
+        const pool = await poolPromise;
+        const request = pool.request();
 
-    const pageNum = parseInt(page as string, 10) || 1;
-    const limitNum = parseInt(limit as string, 10) || 5;
-    const offset = (pageNum - 1) * limitNum;
+        const pageNum = parseInt(page as string, 10) || 1;
+        const limitNum = parseInt(limit as string, 10) || 5;
+        const offset = (pageNum - 1) * limitNum;
 
-    let filterClause = `
+        let filterClause = `
         WHERE a.Agency_ID = @agencyId
         AND a.Exit_Gate_DTM IS NOT NULL
     `;
 
-    request.input("agencyId", agencyId);
+        request.input("agencyId", agencyId);
 
-    if (isEntry && isExit) {
-        if (entryFromDate) {
-            filterClause += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
-            request.input("entryFromDate", entryFromDate);
+        if (isEntry && isExit) {
+            if (entryFromDate) {
+                filterClause += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
+                request.input("entryFromDate", entryFromDate);
+            }
+            if (entryToDate) {
+                filterClause += ` AND a.Entry_Gate_DTM <= @entryToDate`;
+                request.input("entryToDate", entryToDate);
+            }
+            if (exitFromDate) {
+                filterClause += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
+                request.input("exitFromDate", exitFromDate);
+            }
+            if (exitToDate) {
+                filterClause += ` AND a.Exit_Gate_DTM <= @exitToDate`;
+                request.input("exitToDate", exitToDate);
+            }
+        } else if (isEntry) {
+            if (entryFromDate) {
+                filterClause += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
+                request.input("entryFromDate", entryFromDate);
+            }
+            if (entryToDate) {
+                filterClause += ` AND a.Entry_Gate_DTM <= @entryToDate`;
+                request.input("entryToDate", entryToDate);
+            }
+        } else if (isExit) {
+            if (exitFromDate) {
+                filterClause += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
+                request.input("exitFromDate", exitFromDate);
+            }
+            if (exitToDate) {
+                filterClause += ` AND a.Exit_Gate_DTM <= @exitToDate`;
+                request.input("exitToDate", exitToDate);
+            }
         }
-        if (entryToDate) {
-            filterClause += ` AND a.Entry_Gate_DTM <= @entryToDate`;
-            request.input("entryToDate", entryToDate);
+
+        if (entryGate) {
+            filterClause += ` AND a.Entry_Gate_ID = @entryGate`;
+            request.input("entryGate", entryGate);
         }
-        if (exitFromDate) {
-            filterClause += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
-            request.input("exitFromDate", exitFromDate);
+
+        if (exitGate) {
+            filterClause += ` AND a.Exit_Gate_ID = @exitGate`;
+            request.input("exitGate", exitGate);
         }
-        if (exitToDate) {
-            filterClause += ` AND a.Exit_Gate_DTM <= @exitToDate`;
-            request.input("exitToDate", exitToDate);
+
+        if (vehicleType) {
+            filterClause += ` AND a.Vehicle_ID = @vehicleType`;
+            request.input("vehicleType", vehicleType);
         }
-    } else if (isEntry) {
-        if (entryFromDate) {
-            filterClause += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
-            request.input("entryFromDate", entryFromDate);
+
+        if (operator) {
+            filterClause += ` AND a.Exit_Gate_UID = @operator`;
+            request.input("operator", operator);
         }
-        if (entryToDate) {
-            filterClause += ` AND a.Entry_Gate_DTM <= @entryToDate`;
-            request.input("entryToDate", entryToDate);
+
+        if (vehicleNo) {
+            filterClause += ` AND a.Vehicle_No LIKE @vehicleNo`;
+            request.input("vehicleNo", `%${vehicleNo}%`);
         }
-    } else if (isExit) {
-        if (exitFromDate) {
-            filterClause += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
-            request.input("exitFromDate", exitFromDate);
+
+        if (ticketNo) {
+            filterClause += ` AND a.Transaction_ID LIKE @ticketNo`;
+            request.input("ticketNo", `%${ticketNo}%`);
         }
-        if (exitToDate) {
-            filterClause += ` AND a.Exit_Gate_DTM <= @exitToDate`;
-            request.input("exitToDate", exitToDate);
+
+        if (paymentType && process.env.TRANSACTION_TYPE !== "false") {
+            filterClause += ` AND a.Transaction_Type = @paymentType`;
+            request.input("paymentType", paymentType);
         }
-    }
 
-    if (entryGate) {
-        filterClause += ` AND a.Entry_Gate_ID = @entryGate`;
-        request.input("entryGate", entryGate);
-    }
-
-    if (exitGate) {
-        filterClause += ` AND a.Exit_Gate_ID = @exitGate`;
-        request.input("exitGate", exitGate);
-    }
-
-    if (vehicleType) {
-        filterClause += ` AND a.Vehicle_ID = @vehicleType`;
-        request.input("vehicleType", vehicleType);
-    }
-
-    if (operator) {
-        filterClause += ` AND a.Exit_Gate_UID = @operator`;
-        request.input("operator", operator);
-    }
-
-    if (vehicleNo) {
-        filterClause += ` AND a.Vehicle_No LIKE @vehicleNo`;
-        request.input("vehicleNo", `%${vehicleNo}%`);
-    }
-
-    if (ticketNo) {
-        filterClause += ` AND a.Transaction_ID LIKE @ticketNo`;
-        request.input("ticketNo", `%${ticketNo}%`);
-    }
-
-    if (paymentType && process.env.TRANSACTION_TYPE !== 'false') {
-        filterClause += ` AND a.Transaction_Type = @paymentType`;
-        request.input("paymentType", paymentType);
-    }
-
-    // 1. Get total count of unique dates
-    const countQuery = `
+        // 1. Get total count of unique dates
+        const countQuery = `
         SELECT COUNT(DISTINCT CAST(a.Exit_Gate_DTM AS DATE)) as totalDates
         FROM [Data_Transaction] a
         ${filterClause}
     `;
 
-    // 2. Get the paginated unique dates
-    const datesQuery = `
+        // 2. Get the paginated unique dates
+        const datesQuery = `
         SELECT DISTINCT CAST(a.Exit_Gate_DTM AS DATE) as CollectionDate
         FROM [Data_Transaction] a
         ${filterClause}
@@ -611,63 +648,66 @@ const getGateWiseSummaryReport = asyncHandler(async (req: Request, res: Response
         OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY
     `;
 
-    request.input("offset", offset);
-    request.input("limit", limitNum);
+        request.input("offset", offset);
+        request.input("limit", limitNum);
 
-    const [countResult, datesResult] = await Promise.all([
-        request.query(countQuery),
-        request.query(datesQuery),
-    ]);
+        const [countResult, datesResult] = await Promise.all([
+            request.query(countQuery),
+            request.query(datesQuery),
+        ]);
 
-    const totalDates = countResult.recordset[0].totalDates;
-    const targetDates = datesResult.recordset.map(
-        (r: any) => new Date(r.CollectionDate).toISOString().split("T")[0]
-    );
+        const totalDates = countResult.recordset[0].totalDates;
+        const targetDates = datesResult.recordset.map(
+            (r: any) => new Date(r.CollectionDate).toISOString().split("T")[0]
+        );
 
-    if (targetDates.length === 0) {
-        return new ApiResponse(
-            200,
-            {
-                data: [],
-                pagination: {
-                    currentPage: pageNum,
-                    totalPages: 0,
-                    totalItems: 0,
+        if (targetDates.length === 0) {
+            return new ApiResponse(
+                200,
+                {
+                    data: [],
+                    pagination: {
+                        currentPage: pageNum,
+                        totalPages: 0,
+                        totalItems: 0,
+                    },
                 },
-            },
-            "No data found"
-        ).send(res);
-    }
+                "No data found"
+            ).send(res);
+        }
 
-    // 3. Get transactions for the targeted dates
-    const dataRequest = pool.request();
-    dataRequest.input("agencyId", agencyId);
-    if (isEntry && isExit) {
-        if (entryFromDate) dataRequest.input("entryFromDate", entryFromDate);
-        if (entryToDate) dataRequest.input("entryToDate", entryToDate);
-        if (exitFromDate) dataRequest.input("exitFromDate", exitFromDate);
-        if (exitToDate) dataRequest.input("exitToDate", exitToDate);
-    } else if (isEntry) {
-        if (entryFromDate) dataRequest.input("entryFromDate", entryFromDate);
-        if (entryToDate) dataRequest.input("entryToDate", entryToDate);
-    } else if (isExit) {
-        if (exitFromDate) dataRequest.input("exitFromDate", exitFromDate);
-        if (exitToDate) dataRequest.input("exitToDate", exitToDate);
-    }
-    if (entryGate) dataRequest.input("entryGate", entryGate);
-    if (exitGate) dataRequest.input("exitGate", exitGate);
-    if (vehicleType) dataRequest.input("vehicleType", vehicleType);
-    if (operator) dataRequest.input("operator", operator);
-    if (vehicleNo) dataRequest.input("vehicleNo", `%${vehicleNo}%`);
-    if (ticketNo) dataRequest.input("ticketNo", `%${ticketNo}%`);
-    if (paymentType && process.env.TRANSACTION_TYPE !== 'false') dataRequest.input("paymentType", paymentType);
+        // 3. Get transactions for the targeted dates
+        const dataRequest = pool.request();
+        dataRequest.input("agencyId", agencyId);
+        if (isEntry && isExit) {
+            if (entryFromDate)
+                dataRequest.input("entryFromDate", entryFromDate);
+            if (entryToDate) dataRequest.input("entryToDate", entryToDate);
+            if (exitFromDate) dataRequest.input("exitFromDate", exitFromDate);
+            if (exitToDate) dataRequest.input("exitToDate", exitToDate);
+        } else if (isEntry) {
+            if (entryFromDate)
+                dataRequest.input("entryFromDate", entryFromDate);
+            if (entryToDate) dataRequest.input("entryToDate", entryToDate);
+        } else if (isExit) {
+            if (exitFromDate) dataRequest.input("exitFromDate", exitFromDate);
+            if (exitToDate) dataRequest.input("exitToDate", exitToDate);
+        }
+        if (entryGate) dataRequest.input("entryGate", entryGate);
+        if (exitGate) dataRequest.input("exitGate", exitGate);
+        if (vehicleType) dataRequest.input("vehicleType", vehicleType);
+        if (operator) dataRequest.input("operator", operator);
+        if (vehicleNo) dataRequest.input("vehicleNo", `%${vehicleNo}%`);
+        if (ticketNo) dataRequest.input("ticketNo", `%${ticketNo}%`);
+        if (paymentType && process.env.TRANSACTION_TYPE !== "false")
+            dataRequest.input("paymentType", paymentType);
 
-    const minDate = targetDates[0];
-    const maxDate = targetDates[targetDates.length - 1];
-    dataRequest.input("minDate", minDate);
-    dataRequest.input("maxDate", maxDate);
+        const minDate = targetDates[0];
+        const maxDate = targetDates[targetDates.length - 1];
+        dataRequest.input("minDate", minDate);
+        dataRequest.input("maxDate", maxDate);
 
-    let mainQuery = `
+        let mainQuery = `
         SELECT 
             a.[Transaction_ID],
             a.[Vehicle_No],
@@ -683,7 +723,7 @@ const getGateWiseSummaryReport = asyncHandler(async (req: Request, res: Response
             (ISNULL(a.[C_GST_Amount], 0) + ISNULL(a.[S_GST_Amount], 0)) AS Tax_Amount,
             a.[Round_Off],
             a.[Total_Amount],
-            ${process.env.TRANSACTION_TYPE !== 'false' ? 'a.[Transaction_Type]' : 'NULL AS [Transaction_Type]'},
+            ${process.env.TRANSACTION_TYPE !== "false" ? "a.[Transaction_Type]" : "NULL AS [Transaction_Type]"},
             u.[User_Name] AS Operator_Name
         FROM [Data_Transaction] a
         LEFT JOIN [Master_Vehicle] b ON a.Vehicle_ID = b.Vehicle_ID AND a.Agency_ID = b.Agency_ID
@@ -695,35 +735,37 @@ const getGateWiseSummaryReport = asyncHandler(async (req: Request, res: Response
         ORDER BY CAST(a.Exit_Gate_DTM AS DATE) ASC, xg.Gate_Name, u.User_Name, b.Vehicle_TYPE, a.Exit_Gate_DTM ASC
     `;
 
-    const dataResult = await dataRequest.query(mainQuery);
+        const dataResult = await dataRequest.query(mainQuery);
 
-    new ApiResponse(
-        200,
-        {
-            data: dataResult.recordset,
-            pagination: {
-                currentPage: pageNum,
-                totalPages: Math.ceil(totalDates / limitNum),
-                totalItems: totalDates,
+        new ApiResponse(
+            200,
+            {
+                data: dataResult.recordset,
+                pagination: {
+                    currentPage: pageNum,
+                    totalPages: Math.ceil(totalDates / limitNum),
+                    totalItems: totalDates,
+                },
             },
-        },
-        "Gate wise summary report fetched successfully"
-    ).send(res);
-});
+            "Gate wise summary report fetched successfully"
+        ).send(res);
+    }
+);
 
-const getComputerStatusReport = asyncHandler(async (req: Request, res: Response) => {
-    const {
-        page = 1,
-        limit = 10,
-        agencyId = 1,
-        sortBy = "Status_DTM",
-        sortOrder = "DESC",
-    } = req.query;
+const getComputerStatusReport = asyncHandler(
+    async (req: Request, res: Response) => {
+        const {
+            page = 1,
+            limit = 10,
+            agencyId = 1,
+            sortBy = "Status_DTM",
+            sortOrder = "DESC",
+        } = req.query;
 
-    const pool = await poolPromise;
-    const request = pool.request();
+        const pool = await poolPromise;
+        const request = pool.request();
 
-    let query = `
+        let query = `
         SELECT 
             ds.[SrNo],
             ds.[Status_DTM],
@@ -745,7 +787,7 @@ const getComputerStatusReport = asyncHandler(async (req: Request, res: Response)
         AND mu.[Agency_ID] = @agencyId
     `;
 
-    let countQuery = `
+        let countQuery = `
         SELECT COUNT(*) as total
         FROM [Data_Status_Computer] ds
         INNER JOIN [Master_Computer] mc ON ds.[Computer_SN] = mc.[Computer_SN]
@@ -755,69 +797,73 @@ const getComputerStatusReport = asyncHandler(async (req: Request, res: Response)
         AND mu.[Agency_ID] = @agencyId
     `;
 
-    request.input("agencyId", agencyId);
+        request.input("agencyId", agencyId);
 
-    const pageNum = parseInt(page as string, 10) || 1;
-    const limitNum = parseInt(limit as string, 10) || 10;
-    const offset = (pageNum - 1) * limitNum;
+        const pageNum = parseInt(page as string, 10) || 1;
+        const limitNum = parseInt(limit as string, 10) || 10;
+        const offset = (pageNum - 1) * limitNum;
 
-    // Map frontend column keys to database columns
-    const sortableColumns: { [key: string]: string } = {
-        Status_DTM: "ds.Status_DTM",
-        User_Name: "mu.User_Name",
-        Computer_Code: "mc.Computer_Code",
-        Computer_SN: "ds.Computer_SN",
-        Computer_App_Version: "ds.Computer_App_Version",
-        Computer_IsActive: "mc.IsActive",
-    };
+        // Map frontend column keys to database columns
+        const sortableColumns: { [key: string]: string } = {
+            Status_DTM: "ds.Status_DTM",
+            User_Name: "mu.User_Name",
+            Computer_Code: "mc.Computer_Code",
+            Computer_SN: "ds.Computer_SN",
+            Computer_App_Version: "ds.Computer_App_Version",
+            Computer_IsActive: "mc.IsActive",
+        };
 
-    const validatedSortBy = sortableColumns[sortBy as string] || "ds.Status_DTM";
-    const validatedSortOrder = (sortOrder as string)?.toUpperCase() === "ASC" ? "ASC" : "DESC";
+        const validatedSortBy =
+            sortableColumns[sortBy as string] || "ds.Status_DTM";
+        const validatedSortOrder =
+            (sortOrder as string)?.toUpperCase() === "ASC" ? "ASC" : "DESC";
 
-    query += ` ORDER BY ${validatedSortBy} ${validatedSortOrder} OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY;`;
+        query += ` ORDER BY ${validatedSortBy} ${validatedSortOrder} OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY;`;
 
-    request.input("offset", offset);
-    request.input("limit", limitNum);
+        request.input("offset", offset);
+        request.input("limit", limitNum);
 
-    const countRequest = pool.request();
-    countRequest.input("agencyId", agencyId);
+        const countRequest = pool.request();
+        countRequest.input("agencyId", agencyId);
 
-    const [dataResult, countResult] = await Promise.all([
-        request.query(query),
-        countRequest.query(countQuery),
-    ]);
+        const [dataResult, countResult] = await Promise.all([
+            request.query(query),
+            countRequest.query(countQuery),
+        ]);
 
-    const total = countResult.recordset[0].total;
-    const totalPages = Math.ceil(total / limitNum);
+        const total = countResult.recordset[0].total;
+        const totalPages = Math.ceil(total / limitNum);
 
-    new ApiResponse(
-        200,
-        {
-            data: dataResult.recordset,
-            pagination: {
-                currentPage: pageNum,
-                totalPages,
-                totalItems: total,
-                itemsPerPage: limitNum,
+        new ApiResponse(
+            200,
+            {
+                data: dataResult.recordset,
+                pagination: {
+                    currentPage: pageNum,
+                    totalPages,
+                    totalItems: total,
+                    itemsPerPage: limitNum,
+                },
             },
-        },
-        "Computer status report fetched successfully"
-    ).send(res);
-});
+            "Computer status report fetched successfully"
+        ).send(res);
+    }
+);
 
-const getGateStatusReport = asyncHandler(async (req: Request, res: Response) => {
-    const {
-        page = 1,
-        limit = 10,
-        agencyId = 1,
-        sortBy = "Status_DTM",
-        sortOrder = "DESC",
-    } = req.query;
+const getGateStatusReport = asyncHandler(
+    async (req: Request, res: Response) => {
+        const {
+            page = 1,
+            limit = 10,
+            agencyId = 1,
+            sortBy = "Status_DTM",
+            sortOrder = "DESC",
+        } = req.query;
 
-    const pool = await poolPromise;
-    const request = pool.request();
+        const pool = await poolPromise;
+        const request = pool.request();
 
-    let query = `
+        let query = `
         SELECT 
             dsg.[SrNo],
             dsg.[Status_DTM],
@@ -845,7 +891,7 @@ const getGateStatusReport = asyncHandler(async (req: Request, res: Response) => 
         AND mu.[Agency_ID] = @agencyId
     `;
 
-    let countQuery = `
+        let countQuery = `
         SELECT COUNT(*) as total
         FROM [Data_Status_Gate] dsg
         INNER JOIN [Master_Gate] mg ON dsg.[Gate_ID] = mg.[Gate_ID]
@@ -855,57 +901,60 @@ const getGateStatusReport = asyncHandler(async (req: Request, res: Response) => 
         AND mu.[Agency_ID] = @agencyId
     `;
 
-    request.input("agencyId", agencyId);
+        request.input("agencyId", agencyId);
 
-    const pageNum = parseInt(page as string, 10) || 1;
-    const limitNum = parseInt(limit as string, 10) || 10;
-    const offset = (pageNum - 1) * limitNum;
+        const pageNum = parseInt(page as string, 10) || 1;
+        const limitNum = parseInt(limit as string, 10) || 10;
+        const offset = (pageNum - 1) * limitNum;
 
-    // Map frontend column keys to database columns
-    const sortableColumns: { [key: string]: string } = {
-        Status_DTM: "dsg.Status_DTM",
-        User_Name: "mu.User_Name",
-        Gate_Code: "mg.Gate_Code",
-        Gate_Name: "mg.Gate_Name",
-        Gate_SN: "mg.Gate_SN",
-        Gate_App_Version: "dsg.Gate_App_Version",
-        Gate_Direction: "dsg.Gate_Direction",
-        Gate_IsActive: "mg.IsActive",
-    };
+        // Map frontend column keys to database columns
+        const sortableColumns: { [key: string]: string } = {
+            Status_DTM: "dsg.Status_DTM",
+            User_Name: "mu.User_Name",
+            Gate_Code: "mg.Gate_Code",
+            Gate_Name: "mg.Gate_Name",
+            Gate_SN: "mg.Gate_SN",
+            Gate_App_Version: "dsg.Gate_App_Version",
+            Gate_Direction: "dsg.Gate_Direction",
+            Gate_IsActive: "mg.IsActive",
+        };
 
-    const validatedSortBy = sortableColumns[sortBy as string] || "dsg.Status_DTM";
-    const validatedSortOrder = (sortOrder as string)?.toUpperCase() === "ASC" ? "ASC" : "DESC";
+        const validatedSortBy =
+            sortableColumns[sortBy as string] || "dsg.Status_DTM";
+        const validatedSortOrder =
+            (sortOrder as string)?.toUpperCase() === "ASC" ? "ASC" : "DESC";
 
-    query += ` ORDER BY ${validatedSortBy} ${validatedSortOrder} OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY;`;
+        query += ` ORDER BY ${validatedSortBy} ${validatedSortOrder} OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY;`;
 
-    request.input("offset", offset);
-    request.input("limit", limitNum);
+        request.input("offset", offset);
+        request.input("limit", limitNum);
 
-    const countRequest = pool.request();
-    countRequest.input("agencyId", agencyId);
+        const countRequest = pool.request();
+        countRequest.input("agencyId", agencyId);
 
-    const [dataResult, countResult] = await Promise.all([
-        request.query(query),
-        countRequest.query(countQuery),
-    ]);
+        const [dataResult, countResult] = await Promise.all([
+            request.query(query),
+            countRequest.query(countQuery),
+        ]);
 
-    const total = countResult.recordset[0].total;
-    const totalPages = Math.ceil(total / limitNum);
+        const total = countResult.recordset[0].total;
+        const totalPages = Math.ceil(total / limitNum);
 
-    new ApiResponse(
-        200,
-        {
-            data: dataResult.recordset,
-            pagination: {
-                currentPage: pageNum,
-                totalPages,
-                totalItems: total,
-                itemsPerPage: limitNum,
+        new ApiResponse(
+            200,
+            {
+                data: dataResult.recordset,
+                pagination: {
+                    currentPage: pageNum,
+                    totalPages,
+                    totalItems: total,
+                    itemsPerPage: limitNum,
+                },
             },
-        },
-        "Gate status report fetched successfully"
-    ).send(res);
-});
+            "Gate status report fetched successfully"
+        ).send(res);
+    }
+);
 
 const getGateUserReport = asyncHandler(async (req: Request, res: Response) => {
     const {
@@ -1038,7 +1087,8 @@ const getGateUserReport = asyncHandler(async (req: Request, res: Response) => {
     };
 
     const validatedSortBy = sortableColumns[sortBy as string] || "lg.LogIn_DTM";
-    const validatedSortOrder = (sortOrder as string)?.toUpperCase() === "ASC" ? "ASC" : "DESC";
+    const validatedSortOrder =
+        (sortOrder as string)?.toUpperCase() === "ASC" ? "ASC" : "DESC";
 
     query += ` ORDER BY ${validatedSortBy} ${validatedSortOrder} OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY;`;
 
@@ -1075,27 +1125,30 @@ const getGateUserReport = asyncHandler(async (req: Request, res: Response) => {
     ).send(res);
 });
 
-const getComputerUserReport = asyncHandler(async (req: Request, res: Response) => {
-    const {
-        fromDate: rawFromDate,
-        toDate: rawToDate,
-        computer,
-        operator,
-        transactionType,
-        page = 1,
-        limit = 10,
-        agencyId = 1,
-        sortBy = "LogIn_DTM",
-        sortOrder = "DESC",
-    } = req.query;
+const getComputerUserReport = asyncHandler(
+    async (req: Request, res: Response) => {
+        const {
+            fromDate: rawFromDate,
+            toDate: rawToDate,
+            computer,
+            operator,
+            transactionType,
+            page = 1,
+            limit = 10,
+            agencyId = 1,
+            sortBy = "LogIn_DTM",
+            sortOrder = "DESC",
+        } = req.query;
 
-    const fromDate = helperFunctions.parseToLocalSQLDate(rawFromDate as string);
-    const toDate = helperFunctions.parseToLocalSQLDate(rawToDate as string);
+        const fromDate = helperFunctions.parseToLocalSQLDate(
+            rawFromDate as string
+        );
+        const toDate = helperFunctions.parseToLocalSQLDate(rawToDate as string);
 
-    const pool = await poolPromise;
-    const request = pool.request();
+        const pool = await poolPromise;
+        const request = pool.request();
 
-    let query = `
+        let query = `
         SELECT 
             lg.[SrNo],
             lg.[Session_ID],
@@ -1119,7 +1172,7 @@ const getComputerUserReport = asyncHandler(async (req: Request, res: Response) =
         WHERE lg.Agency_ID = @agencyId
     `;
 
-    let countQuery = `
+        let countQuery = `
         SELECT COUNT(*) as total
         FROM [Data_Login_Computer] lg
         INNER JOIN [Master_Computer] mc ON lg.Computer_ID = mc.Computer_ID AND lg.Agency_ID = mc.Agency_ID
@@ -1127,156 +1180,177 @@ const getComputerUserReport = asyncHandler(async (req: Request, res: Response) =
         WHERE lg.Agency_ID = @agencyId
     `;
 
-    request.input("agencyId", agencyId);
+        request.input("agencyId", agencyId);
 
-    if (transactionType === "entry-only") {
-        if (fromDate) {
-            query += ` AND lg.LogIn_DTM >= @fromDate`;
-            countQuery += ` AND lg.LogIn_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+        if (transactionType === "entry-only") {
+            if (fromDate) {
+                query += ` AND lg.LogIn_DTM >= @fromDate`;
+                countQuery += ` AND lg.LogIn_DTM >= @fromDate`;
+                request.input("fromDate", fromDate);
+            }
+            if (toDate) {
+                query += ` AND lg.LogIn_DTM <= @toDate`;
+                countQuery += ` AND lg.LogIn_DTM <= @toDate`;
+                request.input("toDate", toDate);
+            }
+        } else if (transactionType === "exit-only") {
+            if (fromDate) {
+                query += ` AND lg.LogOut_DTM >= @fromDate`;
+                countQuery += ` AND lg.LogOut_DTM >= @fromDate`;
+                request.input("fromDate", fromDate);
+            }
+            if (toDate) {
+                query += ` AND lg.LogOut_DTM <= @toDate`;
+                countQuery += ` AND lg.LogOut_DTM <= @toDate`;
+                request.input("toDate", toDate);
+            }
+        } else if (transactionType === "entry-exit") {
+            if (fromDate && toDate) {
+                query += ` AND ((lg.LogIn_DTM >= @fromDate AND lg.LogIn_DTM <= @toDate) OR (lg.LogOut_DTM >= @fromDate AND lg.LogOut_DTM <= @toDate))`;
+                countQuery += ` AND ((lg.LogIn_DTM >= @fromDate AND lg.LogIn_DTM <= @toDate) OR (lg.LogOut_DTM >= @fromDate AND lg.LogOut_DTM <= @toDate))`;
+                request.input("fromDate", fromDate);
+                request.input("toDate", toDate);
+            } else if (fromDate) {
+                query += ` AND (lg.LogIn_DTM >= @fromDate OR lg.LogOut_DTM >= @fromDate)`;
+                countQuery += ` AND (lg.LogIn_DTM >= @fromDate OR lg.LogOut_DTM >= @fromDate)`;
+                request.input("fromDate", fromDate);
+            } else if (toDate) {
+                query += ` AND (lg.LogIn_DTM <= @toDate OR lg.LogOut_DTM <= @toDate)`;
+                countQuery += ` AND (lg.LogIn_DTM <= @toDate OR lg.LogOut_DTM <= @toDate)`;
+                request.input("toDate", toDate);
+            }
+        } else {
+            if (fromDate) {
+                query += ` AND lg.LogIn_DTM >= @fromDate`;
+                countQuery += ` AND lg.LogIn_DTM >= @fromDate`;
+                request.input("fromDate", fromDate);
+            }
+            if (toDate) {
+                query += ` AND lg.LogIn_DTM <= @toDate`;
+                countQuery += ` AND lg.LogIn_DTM <= @toDate`;
+                request.input("toDate", toDate);
+            }
         }
-        if (toDate) {
-            query += ` AND lg.LogIn_DTM <= @toDate`;
-            countQuery += ` AND lg.LogIn_DTM <= @toDate`;
-            request.input("toDate", toDate);
+
+        if (computer) {
+            query += ` AND lg.Computer_ID = @computer`;
+            countQuery += ` AND lg.Computer_ID = @computer`;
+            request.input("computer", computer);
         }
-    } else if (transactionType === "exit-only") {
-        if (fromDate) {
-            query += ` AND lg.LogOut_DTM >= @fromDate`;
-            countQuery += ` AND lg.LogOut_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
+
+        if (operator) {
+            query += ` AND lg.User_ID = @operator`;
+            countQuery += ` AND lg.User_ID = @operator`;
+            request.input("operator", operator);
         }
-        if (toDate) {
-            query += ` AND lg.LogOut_DTM <= @toDate`;
-            countQuery += ` AND lg.LogOut_DTM <= @toDate`;
-            request.input("toDate", toDate);
-        }
-    } else if (transactionType === "entry-exit") {
-        if (fromDate && toDate) {
-            query += ` AND ((lg.LogIn_DTM >= @fromDate AND lg.LogIn_DTM <= @toDate) OR (lg.LogOut_DTM >= @fromDate AND lg.LogOut_DTM <= @toDate))`;
-            countQuery += ` AND ((lg.LogIn_DTM >= @fromDate AND lg.LogIn_DTM <= @toDate) OR (lg.LogOut_DTM >= @fromDate AND lg.LogOut_DTM <= @toDate))`;
-            request.input("fromDate", fromDate);
-            request.input("toDate", toDate);
-        } else if (fromDate) {
-            query += ` AND (lg.LogIn_DTM >= @fromDate OR lg.LogOut_DTM >= @fromDate)`;
-            countQuery += ` AND (lg.LogIn_DTM >= @fromDate OR lg.LogOut_DTM >= @fromDate)`;
-            request.input("fromDate", fromDate);
-        } else if (toDate) {
-            query += ` AND (lg.LogIn_DTM <= @toDate OR lg.LogOut_DTM <= @toDate)`;
-            countQuery += ` AND (lg.LogIn_DTM <= @toDate OR lg.LogOut_DTM <= @toDate)`;
-            request.input("toDate", toDate);
-        }
-    } else {
-        if (fromDate) {
-            query += ` AND lg.LogIn_DTM >= @fromDate`;
-            countQuery += ` AND lg.LogIn_DTM >= @fromDate`;
-            request.input("fromDate", fromDate);
-        }
-        if (toDate) {
-            query += ` AND lg.LogIn_DTM <= @toDate`;
-            countQuery += ` AND lg.LogIn_DTM <= @toDate`;
-            request.input("toDate", toDate);
-        }
-    }
 
-    if (computer) {
-        query += ` AND lg.Computer_ID = @computer`;
-        countQuery += ` AND lg.Computer_ID = @computer`;
-        request.input("computer", computer);
-    }
+        const pageNum = parseInt(page as string, 10) || 1;
+        const limitNum = parseInt(limit as string, 10) || 10;
+        const offset = (pageNum - 1) * limitNum;
 
-    if (operator) {
-        query += ` AND lg.User_ID = @operator`;
-        countQuery += ` AND lg.User_ID = @operator`;
-        request.input("operator", operator);
-    }
+        // Map frontend column keys to database columns
+        const sortableColumns: { [key: string]: string } = {
+            LogIn_DTM: "lg.LogIn_DTM",
+            LogOut_DTM: "lg.LogOut_DTM",
+            User_Name: "u.User_Name",
+            Computer_Code: "mc.Computer_Code",
+            Computer_SN: "mc.Computer_SN",
+            Computer_App_Version: "lg.Computer_App_Version",
+        };
 
-    const pageNum = parseInt(page as string, 10) || 1;
-    const limitNum = parseInt(limit as string, 10) || 10;
-    const offset = (pageNum - 1) * limitNum;
+        const validatedSortBy =
+            sortableColumns[sortBy as string] || "lg.LogIn_DTM";
+        const validatedSortOrder =
+            (sortOrder as string)?.toUpperCase() === "ASC" ? "ASC" : "DESC";
 
-    // Map frontend column keys to database columns
-    const sortableColumns: { [key: string]: string } = {
-        LogIn_DTM: "lg.LogIn_DTM",
-        LogOut_DTM: "lg.LogOut_DTM",
-        User_Name: "u.User_Name",
-        Computer_Code: "mc.Computer_Code",
-        Computer_SN: "mc.Computer_SN",
-        Computer_App_Version: "lg.Computer_App_Version",
-    };
+        query += ` ORDER BY ${validatedSortBy} ${validatedSortOrder} OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY;`;
 
-    const validatedSortBy = sortableColumns[sortBy as string] || "lg.LogIn_DTM";
-    const validatedSortOrder = (sortOrder as string)?.toUpperCase() === "ASC" ? "ASC" : "DESC";
+        request.input("offset", offset);
+        request.input("limit", limitNum);
 
-    query += ` ORDER BY ${validatedSortBy} ${validatedSortOrder} OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY;`;
+        const countRequest = pool.request();
+        countRequest.input("agencyId", agencyId);
+        if (fromDate) countRequest.input("fromDate", fromDate);
+        if (toDate) countRequest.input("toDate", toDate);
+        if (computer) countRequest.input("computer", computer);
+        if (operator) countRequest.input("operator", operator);
 
-    request.input("offset", offset);
-    request.input("limit", limitNum);
+        const [dataResult, countResult] = await Promise.all([
+            request.query(query),
+            countRequest.query(countQuery),
+        ]);
 
-    const countRequest = pool.request();
-    countRequest.input("agencyId", agencyId);
-    if (fromDate) countRequest.input("fromDate", fromDate);
-    if (toDate) countRequest.input("toDate", toDate);
-    if (computer) countRequest.input("computer", computer);
-    if (operator) countRequest.input("operator", operator);
+        const total = countResult.recordset[0].total;
+        const totalPages = Math.ceil(total / limitNum);
 
-    const [dataResult, countResult] = await Promise.all([
-        request.query(query),
-        countRequest.query(countQuery),
-    ]);
-
-    const total = countResult.recordset[0].total;
-    const totalPages = Math.ceil(total / limitNum);
-
-    new ApiResponse(
-        200,
-        {
-            data: dataResult.recordset,
-            pagination: {
-                currentPage: pageNum,
-                totalPages,
-                totalItems: total,
-                itemsPerPage: limitNum,
+        new ApiResponse(
+            200,
+            {
+                data: dataResult.recordset,
+                pagination: {
+                    currentPage: pageNum,
+                    totalPages,
+                    totalItems: total,
+                    itemsPerPage: limitNum,
+                },
             },
-        },
-        "Computer user report fetched successfully"
-    ).send(res);
-});
+            "Computer user report fetched successfully"
+        ).send(res);
+    }
+);
 
 const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
-    const { agencyId = 1, testDate } = req.query;
+    let {
+        agencyId = 1,
+        startDate,
+        endDate,
+    } = req.query as { agencyId?: any; startDate?: string; endDate?: string };
     const pool = await poolPromise;
 
+    if (!startDate || !endDate) {
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = (now.getMonth() + 1).toString().padStart(2, "0");
+        const dd = now.getDate().toString().padStart(2, "0");
+
+        if (!startDate) {
+            startDate = `${yyyy}-${mm}-${dd} 00:00:00`;
+        }
+        if (!endDate) {
+            const hh = now.getHours().toString().padStart(2, "0");
+            const min = now.getMinutes().toString().padStart(2, "0");
+            const ss = now.getSeconds().toString().padStart(2, "0");
+            endDate = `${yyyy}-${mm}-${dd} ${hh}:${min}:${ss}`;
+        }
+    }
     const request = pool.request();
     request.input("agencyId", agencyId);
+    request.input("startDate", typeof startDate === "string" ? new Date(startDate) : startDate);
+    request.input("endDate", typeof endDate === "string" ? new Date(endDate) : endDate);
 
-    let dateFilter = "CAST(a.SQL_DTM AS DATE) = CAST(GETDATE() AS DATE)";
-    let dateFilterNoAlias = "CAST(SQL_DTM AS DATE) = CAST(GETDATE() AS DATE)";
-    let weekFilter =
-        "a.SQL_DTM >= CAST(DATEADD(day, -6, GETDATE()) AS DATE) AND CAST(a.SQL_DTM AS DATE) <= CAST(GETDATE() AS DATE)";
-    let weekFilterNoAlias =
-        "SQL_DTM >= CAST(DATEADD(day, -6, GETDATE()) AS DATE) AND CAST(SQL_DTM AS DATE) <= CAST(GETDATE() AS DATE)";
-    let recentFilter = "";
+    let dateFilterEntry = "a.Entry_Gate_DTM >= @startDate AND a.Entry_Gate_DTM <= @endDate";
+    let dateFilterEntryNoAlias = "Entry_Gate_DTM >= @startDate AND Entry_Gate_DTM <= @endDate";
+    
+    let dateFilterExit = "a.Exit_Gate_DTM >= @startDate AND a.Exit_Gate_DTM <= @endDate";
+    let dateFilterExitNoAlias = "Exit_Gate_DTM >= @startDate AND Exit_Gate_DTM <= @endDate";
 
-    if (testDate) {
-        request.input("targetDate", testDate);
-        dateFilter = "CAST(a.SQL_DTM AS DATE) = CAST(@targetDate AS DATE)";
-        dateFilterNoAlias = "CAST(SQL_DTM AS DATE) = CAST(@targetDate AS DATE)";
-        weekFilter =
-            "a.SQL_DTM >= CAST(DATEADD(day, -6, @targetDate) AS DATE) AND CAST(a.SQL_DTM AS DATE) <= CAST(@targetDate AS DATE)";
-        weekFilterNoAlias =
-            "SQL_DTM >= CAST(DATEADD(day, -6, @targetDate) AS DATE) AND CAST(SQL_DTM AS DATE) <= CAST(@targetDate AS DATE)";
-        recentFilter = "AND CAST(a.SQL_DTM AS DATE) <= CAST(@targetDate AS DATE)";
-    }
+    let weekFilterEntry =
+        "a.Entry_Gate_DTM >= DATEADD(day, -6, CAST(@endDate AS DATE)) AND a.Entry_Gate_DTM <= @endDate";
+    let weekFilterEntryNoAlias =
+        "Entry_Gate_DTM >= DATEADD(day, -6, CAST(@endDate AS DATE)) AND Entry_Gate_DTM <= @endDate";
+
+    let weekFilterExit =
+        "a.Exit_Gate_DTM >= DATEADD(day, -6, CAST(@endDate AS DATE)) AND a.Exit_Gate_DTM <= @endDate";
+    let weekFilterExitNoAlias =
+        "Exit_Gate_DTM >= DATEADD(day, -6, CAST(@endDate AS DATE)) AND Exit_Gate_DTM <= @endDate";
+
+    let recentFilter = "AND a.Entry_Gate_DTM <= @endDate";
 
     const batchQuery = `
         -- 1. Today's stats
         SELECT 
-            COUNT(*) as totalTransactions,
-            ISNULL(SUM(Total_Amount), 0) as totalRevenue
-        FROM [Data_Transaction]
-        WHERE Agency_ID = @agencyId
-        AND ${dateFilterNoAlias};
+            (SELECT COUNT(*) FROM [Data_Transaction] WHERE Agency_ID = @agencyId AND ${dateFilterEntryNoAlias}) as totalTransactions,
+            (SELECT ISNULL(SUM(Total_Amount), 0) FROM [Data_Transaction] WHERE Agency_ID = @agencyId AND ${dateFilterExitNoAlias}) as totalRevenue;
 
         -- 2. Active gates count
         SELECT COUNT(*) as activeGates
@@ -1294,18 +1368,25 @@ const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
         WHERE 
             Agency_ID = @agencyId 
             AND Transaction_Type = 'manual open' 
-            AND ${dateFilterNoAlias};
+            AND ${dateFilterEntryNoAlias};
 
-        -- 4. Last 7 days stats
+        -- 4a. Last 7 days transactions stats
         SELECT 
-            CAST(SQL_DTM AS DATE) as date,
-            COUNT(*) as transactions,
+            CAST(Entry_Gate_DTM AS DATE) as date,
+            COUNT(*) as transactions
+        FROM [Data_Transaction]
+        WHERE Agency_ID = @agencyId
+        AND ${weekFilterEntryNoAlias}
+        GROUP BY CAST(Entry_Gate_DTM AS DATE);
+
+        -- 4b. Last 7 days revenue stats
+        SELECT 
+            CAST(Exit_Gate_DTM AS DATE) as date,
             ISNULL(SUM(Total_Amount), 0) as revenue
         FROM [Data_Transaction]
         WHERE Agency_ID = @agencyId
-        AND ${weekFilterNoAlias}
-        GROUP BY CAST(SQL_DTM AS DATE)
-        ORDER BY CAST(SQL_DTM AS DATE) ASC;
+        AND ${weekFilterExitNoAlias}
+        GROUP BY CAST(Exit_Gate_DTM AS DATE);
 
         -- 5. Recent 5 transactions
         SELECT TOP 5
@@ -1319,7 +1400,7 @@ const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
         LEFT JOIN [Master_Vehicle] b ON a.Vehicle_ID = b.Vehicle_ID AND a.Agency_ID = b.Agency_ID
         WHERE a.Agency_ID = @agencyId
         ${recentFilter}
-        ORDER BY a.SQL_DTM DESC;
+        ORDER BY a.Entry_Gate_DTM DESC;
 
         -- 6. Vehicle type stats for today
         SELECT 
@@ -1328,21 +1409,21 @@ const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
         FROM [Data_Transaction] a
         LEFT JOIN [Master_Vehicle] b ON a.Vehicle_ID = b.Vehicle_ID AND a.Agency_ID = b.Agency_ID
         WHERE a.Agency_ID = @agencyId
-        AND ${dateFilter}
+        AND ${dateFilterEntry}
         GROUP BY b.[Vehicle_TYPE]
         ORDER BY count DESC;
 
         -- 7. Vehicle trend over last 7 days
         SELECT 
-            CAST(a.SQL_DTM AS DATE) as date,
+            CAST(a.Entry_Gate_DTM AS DATE) as date,
             ISNULL(b.[Vehicle_TYPE], 'Unknown') as vehicleType,
             COUNT(*) as count
         FROM [Data_Transaction] a
         LEFT JOIN [Master_Vehicle] b ON a.Vehicle_ID = b.Vehicle_ID AND a.Agency_ID = b.Agency_ID
         WHERE a.Agency_ID = @agencyId
-        AND ${weekFilter}
-        GROUP BY CAST(a.SQL_DTM AS DATE), b.[Vehicle_TYPE]
-        ORDER BY CAST(a.SQL_DTM AS DATE) ASC;
+        AND ${weekFilterEntry}
+        GROUP BY CAST(a.Entry_Gate_DTM AS DATE), b.[Vehicle_TYPE]
+        ORDER BY date ASC;
 
         -- 8. Gate wise stats for today
         SELECT 
@@ -1352,7 +1433,7 @@ const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
         FROM [Data_Transaction] a
         LEFT JOIN [Master_Gate] xg ON a.Exit_Gate_ID = xg.Gate_ID AND a.Agency_ID = xg.Agency_ID
         WHERE a.Agency_ID = @agencyId
-        AND ${dateFilter}
+        AND ${dateFilterExit}
         GROUP BY xg.[Gate_Name]
         ORDER BY collection DESC;
     `;
@@ -1365,13 +1446,17 @@ const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
         activeComputersResult,
         manualOpenResult,
         weeklyStatsResult,
+        weeklyRevenueResult,
         recentTransactionsResult,
         vehicleStatsResult,
         vehicleTrendResult,
         gateStatsResult,
     ] = result.recordsets;
 
-    const todayStats = todayStatsResult[0] || { totalTransactions: 0, totalRevenue: 0 };
+    const todayStats = todayStatsResult[0] || {
+        totalTransactions: 0,
+        totalRevenue: 0,
+    };
 
     // Process vehicle trend data
     const rawVehicleTrend = vehicleTrendResult;
@@ -1379,12 +1464,14 @@ const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
     const vehicleTypes = new Set();
 
     rawVehicleTrend.forEach((row: any) => {
-        // Create a sortable string like "2021-11-04"
         const dateObj = new Date(row.date);
-        const dateStr = dateObj.toISOString().split("T")[0];
+        const yyyy = dateObj.getUTCFullYear();
+        const mm = (dateObj.getUTCMonth() + 1).toString().padStart(2, "0");
+        const dd = dateObj.getUTCDate().toString().padStart(2, "0");
+        const dateStr = `${yyyy}-${mm}-${dd}`;
 
         if (!vehicleTrendMap.has(dateStr)) {
-            vehicleTrendMap.set(dateStr, { date: dateObj });
+            vehicleTrendMap.set(dateStr, { date: `${dateStr}T00:00:00.000Z` });
         }
 
         const entry = vehicleTrendMap.get(dateStr);
@@ -1392,17 +1479,57 @@ const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
         vehicleTypes.add(row.vehicleType);
     });
 
+    // Build the last 7 days map in JS
+    const weeklyStatsMap = new Map<string, { date: string; transactions: number; revenue: number }>();
+    const localEndDate = new Date(endDate!);
+    for (let i = 6; i >= 0; i--) {
+        const d = new Date(localEndDate.getTime());
+        d.setUTCDate(d.getUTCDate() - i);
+        const yyyy = d.getUTCFullYear();
+        const mm = (d.getUTCMonth() + 1).toString().padStart(2, "0");
+        const dd = d.getUTCDate().toString().padStart(2, "0");
+        const dateStr = `${yyyy}-${mm}-${dd}`;
+        const utcDateStr = `${dateStr}T00:00:00.000Z`;
+        weeklyStatsMap.set(dateStr, {
+            date: utcDateStr,
+            transactions: 0,
+            revenue: 0
+        });
+    }
+
+    weeklyStatsResult.forEach((row: any) => {
+        const d = new Date(row.date);
+        const yyyy = d.getUTCFullYear();
+        const mm = (d.getUTCMonth() + 1).toString().padStart(2, "0");
+        const dd = d.getUTCDate().toString().padStart(2, "0");
+        const dateStr = `${yyyy}-${mm}-${dd}`;
+        const entry = weeklyStatsMap.get(dateStr);
+        if (entry) {
+            entry.transactions = Number(row.transactions) || 0;
+        }
+    });
+
+    weeklyRevenueResult.forEach((row: any) => {
+        const d = new Date(row.date);
+        const yyyy = d.getUTCFullYear();
+        const mm = (d.getUTCMonth() + 1).toString().padStart(2, "0");
+        const dd = d.getUTCDate().toString().padStart(2, "0");
+        const dateStr = `${yyyy}-${mm}-${dd}`;
+        const entry = weeklyStatsMap.get(dateStr);
+        if (entry) {
+            entry.revenue = Number(row.revenue) || 0;
+        }
+    });
+
+    const weeklyStats = Array.from(weeklyStatsMap.values());
+
     const data = {
         todayTransactions: Number(todayStats.totalTransactions) || 0,
         todayRevenue: Number(todayStats.totalRevenue) || 0,
         activeGates: Number(activeGatesResult[0]?.activeGates) || 0,
         activeComputers: Number(activeComputersResult[0]?.activeComputers) || 0,
         manualOpen: Number(manualOpenResult[0]?.manualOpen) || 0,
-        weeklyStats: weeklyStatsResult.map((row: any) => ({
-            ...row,
-            transactions: Number(row.transactions) || 0,
-            revenue: Number(row.revenue) || 0,
-        })),
+        weeklyStats,
         recentTransactions: recentTransactionsResult,
         vehicleStats: vehicleStatsResult.map((row: any) => ({
             vehicleType: row.vehicleType,
@@ -1417,7 +1544,9 @@ const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
         })),
     };
 
-    new ApiResponse(200, data, "Dashboard stats fetched successfully").send(res);
+    new ApiResponse(200, data, "Dashboard stats fetched successfully").send(
+        res
+    );
 });
 
 export {

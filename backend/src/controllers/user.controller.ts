@@ -12,7 +12,11 @@ const getAllusers = asyncHandler(async (req: Request, res: Response) => {
         .query(
             "SELECT SrNo,SQL_MUID,SQL_MDTM,Agency_ID,User_ID,User_Type,User_Name,User_LoginID,User_Password,User_Address,User_Mobile_No,User_ID_Proof_No,User_DoB,User_Joining_Date,IsActive FROM Master_User"
         );
-    new ApiResponse(200, result.recordset, "All users fetched successfully").send(res);
+    new ApiResponse(
+        200,
+        result.recordset,
+        "All users fetched successfully"
+    ).send(res);
 });
 
 const getUserDetails = async (data: any) => {
@@ -21,7 +25,7 @@ const getUserDetails = async (data: any) => {
         .request()
         .input("Agency_ID", data.Agency_ID)
         .query(
-            `SELECT Agency_Name, Agency_Phone_No, Agency_Website, Working_Mode FROM Master_Agency WHERE SrNo = @Agency_ID AND IsActive = 1`
+            `SELECT Agency_Name, Agency_ID, Agency_Phone_No, Agency_Website, Working_Mode FROM Master_Agency WHERE Agency_ID = @Agency_ID AND IsActive = 1`
         );
     const vehicles = await pool
         .request()
@@ -63,7 +67,9 @@ const getUserDetails = async (data: any) => {
 const loginUser = asyncHandler(async (req: Request, res: Response) => {
     const { username, password } = req.body;
     if (!username || !password) {
-        new ApiErrorResponse(400, "Username and Password are required").send(res);
+        new ApiErrorResponse(400, "Username and Password are required").send(
+            res
+        );
         return;
     }
     const pool = await poolPromise;
@@ -92,13 +98,16 @@ const loginUser = asyncHandler(async (req: Request, res: Response) => {
         { expiresIn: "1h" }
     );
     data.token = token;
-
-    res.status(200).json(new ApiResponse(200, data, "User logged in successfully"));
+    res.status(200).json(
+        new ApiResponse(200, data, "User logged in successfully")
+    );
 });
 
 const verifyUser = asyncHandler(async (req: Request, res: Response) => {
     const authHeader = req.headers.authorization;
-    const token = authHeader?.startsWith("Bearer ") ? authHeader.split(" ")[1] : null;
+    const token = authHeader?.startsWith("Bearer ")
+        ? authHeader.split(" ")[1]
+        : null;
 
     if (!token) {
         new ApiErrorResponse(401, "No token provided").send(res);
@@ -106,12 +115,17 @@ const verifyUser = asyncHandler(async (req: Request, res: Response) => {
     }
 
     try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET || "fallback_secret") as any;
+        const decoded = jwt.verify(
+            token,
+            process.env.JWT_SECRET || "fallback_secret"
+        ) as any;
         const pool = await poolPromise;
         const result = await pool
             .request()
             .input("User_ID", decoded.User_ID)
-            .query(`SELECT * FROM Master_User WHERE User_ID = @User_ID AND IsActive = 1`);
+            .query(
+                `SELECT * FROM Master_User WHERE User_ID = @User_ID AND IsActive = 1`
+            );
 
         if (result.recordset.length === 0) {
             new ApiErrorResponse(401, "User not found or inactive").send(res);
@@ -128,7 +142,9 @@ const verifyUser = asyncHandler(async (req: Request, res: Response) => {
 });
 
 const logoutUser = asyncHandler(async (req: Request, res: Response) => {
-    res.status(200).json(new ApiResponse(200, {}, "User logged out successfully"));
+    res.status(200).json(
+        new ApiResponse(200, {}, "User logged out successfully")
+    );
 });
 
 export { loginUser, getAllusers, logoutUser, verifyUser };

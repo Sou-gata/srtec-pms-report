@@ -192,10 +192,10 @@
                         %>
                         <td><%= row.Transaction_ID %></td>
                         <td><%= row.Transaction_Type ? row.Transaction_Type.toUpperCase() : '--' %></td>
-                        <td><%= new Date(row.Exit_Gate_DTM).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) %></td>
+                        <td><%= new Date(row.Exit_Gate_DTM).toLocaleTimeString('en-GB', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) %></td>
                         <td><%= row.Vehicle_TYPE %></td>
                         <td><%= row.Vehicle_No %></td>
-                        <td><%= row.Entry_Gate_DTM ? new Date(row.Entry_Gate_DTM).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).replace(',', '') : '' %></td>
+                        <td><%= row.Entry_Gate_DTM ? new Date(row.Entry_Gate_DTM).toLocaleString('en-GB', { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).replace(',', '') : '' %></td>
                         <td><%= row.Entry_Gate_Name %></td>
                         <td><%= row.Parking_Time %></td>
                         <td class="amount-col"><%= row.Parking_Amount.toFixed(2) %></td>

@@ -187,8 +187,8 @@ export const generateTransactionPdf = asyncHandler(async (req: Request, res: Res
     // Determine filter names instead of IDs where possible (for a more complete implementation,
     // we would query the DB for the names of gates/operators based on their IDs)
     const filters = {
-        fromDate: entryFromDate || exitFromDate ? helperFunctions.formatDateTime((entryFromDate || exitFromDate) as string) : "ALL",
-        toDate: entryToDate || exitToDate ? helperFunctions.formatDateTime((entryToDate || exitToDate) as string) : "ALL",
+        fromDate: entryFromDate || exitFromDate ? helperFunctions.formatDateTime((entryFromDate || exitFromDate) as any) : "ALL",
+        toDate: entryToDate || exitToDate ? helperFunctions.formatDateTime((entryToDate || exitToDate) as any) : "ALL",
         entryGate: entryGate ? `Gate ${entryGate}` : "ALL",
         exitGate: exitGate ? `Gate ${exitGate}` : "ALL",
         vehicleType: vehicleType ? `Type ${vehicleType}` : "ALL",
@@ -439,8 +439,8 @@ export const generateTransactionInfoPdf = asyncHandler(async (req: Request, res:
     );
 
     const filters = {
-        fromDate: entryFromDate || exitFromDate ? helperFunctions.formatDateTime((entryFromDate || exitFromDate) as string) : "ALL",
-        toDate: entryToDate || exitToDate ? helperFunctions.formatDateTime((entryToDate || exitToDate) as string) : "ALL",
+        fromDate: entryFromDate || exitFromDate ? helperFunctions.formatDateTime((entryFromDate || exitFromDate) as any) : "ALL",
+        toDate: entryToDate || exitToDate ? helperFunctions.formatDateTime((entryToDate || exitToDate) as any) : "ALL",
         entryGate: entryGate ? `Gate ${entryGate}` : "ALL",
         exitGate: exitGate ? `Gate ${exitGate}` : "ALL",
         vehicleType: vehicleType ? `Type ${vehicleType}` : "ALL",
@@ -691,8 +691,8 @@ export const generateVehicleInfoPdf = asyncHandler(async (req: Request, res: Res
     );
 
     const filters = {
-        fromDate: entryFromDate || exitFromDate ? helperFunctions.formatDateTime((entryFromDate || exitFromDate) as string) : "ALL",
-        toDate: entryToDate || exitToDate ? helperFunctions.formatDateTime((entryToDate || exitToDate) as string) : "ALL",
+        fromDate: entryFromDate || exitFromDate ? helperFunctions.formatDateTime((entryFromDate || exitFromDate) as any) : "ALL",
+        toDate: entryToDate || exitToDate ? helperFunctions.formatDateTime((entryToDate || exitToDate) as any) : "ALL",
         entryGate: entryGate ? `Gate ${entryGate}` : "ALL",
         exitGate: exitGate ? `Gate ${exitGate}` : "ALL",
         vehicleType: vehicleType ? `Type ${vehicleType}` : "ALL",
@@ -1131,7 +1131,7 @@ export const generateGateWiseCollectionPdf = asyncHandler(async (req: Request, r
 
     const filters = {
         fromDate: entryFromDate || exitFromDate
-            ? new Date((entryFromDate || exitFromDate) as string).toLocaleString("en-GB", {
+            ? new Date((entryFromDate || exitFromDate) as any).toLocaleString("en-GB", {
                   day: "2-digit",
                   month: "short",
                   year: "numeric",
@@ -1141,7 +1141,7 @@ export const generateGateWiseCollectionPdf = asyncHandler(async (req: Request, r
               })
             : "ALL",
         toDate: entryToDate || exitToDate
-            ? new Date((entryToDate || exitToDate) as string).toLocaleString("en-GB", {
+            ? new Date((entryToDate || exitToDate) as any).toLocaleString("en-GB", {
                   day: "2-digit",
                   month: "short",
                   year: "numeric",

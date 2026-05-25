@@ -1,5 +1,12 @@
-import { useEffect, useState } from "react";
-import { Activity, Car, CreditCard, MonitorSpeaker } from "lucide-react";
+import { useContext, useEffect, useState } from "react";
+import {
+    Activity,
+    Car,
+    CreditCard,
+    MonitorSpeaker,
+    Info,
+    RotateCw,
+} from "lucide-react";
 import { GiGate } from "react-icons/gi";
 import {
     AreaChart,
@@ -18,10 +25,24 @@ import {
 } from "recharts";
 import apiService from "../utils/apiService";
 import toaster from "../utils/toaster";
+import { Context } from "../utils/Context";
+import { Button } from "../components/ui/button";
+import {
+    formatCurrency,
+    formatDateTime,
+    formatDate,
+} from "../utils/helperFunctions";
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from "../components/ui/popover";
 
 const Dashboard = () => {
     const [stats, setStats] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
+    const { agency } = useContext(Context);
 
     const CHART_COLORS = [
         "#3b82f6",
@@ -33,56 +54,52 @@ const Dashboard = () => {
         "#06b6d4",
     ];
 
-    useEffect(() => {
-        const fetchDashboardStats = async () => {
-            try {
+    const fetchDashboardStats = async (showFullLoader = false) => {
+        try {
+            if (showFullLoader) {
                 setLoading(true);
-
-                const testDate = "";
-
-                const url = testDate
-                    ? `/reports/dashboard-stats?testDate=${testDate}`
-                    : "/reports/dashboard-stats";
-
-                const response = await apiService.get(url);
-                setStats(response.data);
-            } catch (error) {
-                console.error("Failed to fetch dashboard stats", error);
-                toaster("error", "Failed to load dashboard data");
-            } finally {
-                setLoading(false);
+            } else {
+                setRefreshing(true);
             }
-        };
+            const now = new Date();
+            const startDate = new Date();
+            startDate.setHours(0, 0, 0, 0);
+            const endDate = now;
 
-        fetchDashboardStats();
-    }, []);
+            const params = {
+                agencyId: agency?.Agency_ID,
+                startDate,
+                endDate,
+            };
+
+            const response = await apiService.get("/reports/dashboard-stats", {
+                params,
+            });
+            setStats(response.data);
+        } catch (error) {
+            console.error("Failed to fetch dashboard stats", error);
+            toaster("error", "Failed to load dashboard data");
+        } finally {
+            setLoading(false);
+            setRefreshing(false);
+        }
+    };
+
+    useEffect(() => {
+        if (agency?.Agency_ID) {
+            fetchDashboardStats(true);
+        }
+    }, [agency?.Agency_ID]);
 
     if (loading) {
         return (
-            <div className="flex items-center justify-center h-full min-h-[500px]">
+            <div className="flex items-center justify-center h-full min-h-125">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
             </div>
         );
     }
 
     if (!stats) return null;
-
-    // Formatting currency
-    const formatCurrency = (value) => {
-        return new Intl.NumberFormat("en-IN", {
-            style: "currency",
-            currency: "INR",
-            maximumFractionDigits: 0,
-        }).format(value);
-    };
-
-    // Formatting date as dd/MM/yyyy HH:mm:ss
-    const formatDateTime = (dateString) => {
-        if (!dateString) return "";
-        const date = new Date(dateString);
-        const pad = (num) => String(num).padStart(2, "0");
-        return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
-    };
 
     // Card Component
     const StatCard = ({ title, value, icon: Icon, colorClass }) => (
@@ -136,16 +153,35 @@ const Dashboard = () => {
                     <h3 className="text-lg font-semibold text-foreground mb-4">
                         Revenue Trend (Last 7 Days)
                     </h3>
-                    <div className="h-[200px] w-full">
+                    <div className="h-50 w-full">
                         <ResponsiveContainer width="100%" height="100%">
                             <AreaChart
                                 data={stats.weeklyStats}
-                                margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
+                                margin={{
+                                    top: 10,
+                                    right: 10,
+                                    left: 0,
+                                    bottom: 0,
+                                }}
                             >
                                 <defs>
-                                    <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
-                                        <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                                    <linearGradient
+                                        id="colorRevenue"
+                                        x1="0"
+                                        y1="0"
+                                        x2="0"
+                                        y2="1"
+                                    >
+                                        <stop
+                                            offset="5%"
+                                            stopColor="#10b981"
+                                            stopOpacity={0.3}
+                                        />
+                                        <stop
+                                            offset="95%"
+                                            stopColor="#10b981"
+                                            stopOpacity={0}
+                                        />
                                     </linearGradient>
                                 </defs>
                                 <XAxis
@@ -155,9 +191,13 @@ const Dashboard = () => {
                                     tick={{ fontSize: 12, fill: "#64748b" }}
                                     dy={10}
                                     tickFormatter={(val) =>
-                                        new Date(val).toLocaleDateString("en-US", {
-                                            weekday: "short",
-                                        })
+                                        new Date(val).toLocaleDateString(
+                                            "en-US",
+                                            {
+                                                timeZone: "UTC",
+                                                weekday: "short",
+                                            }
+                                        )
                                     }
                                 />
                                 <YAxis
@@ -174,12 +214,25 @@ const Dashboard = () => {
                                 />
                                 <Tooltip
                                     contentStyle={{
+                                        backgroundColor: "var(--card)",
+                                        border: "1px solid var(--border)",
                                         borderRadius: "8px",
-                                        border: "none",
-                                        boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
+                                        boxShadow:
+                                            "0 4px 6px -1px rgb(0 0 0 / 0.1)",
                                     }}
-                                    formatter={(value) => [formatCurrency(value), "Revenue"]}
-                                    labelFormatter={(label) => formatDateTime(label)}
+                                    labelStyle={{
+                                        color: "var(--card-foreground)",
+                                    }}
+                                    itemStyle={{
+                                        color: "var(--card-foreground)",
+                                    }}
+                                    formatter={(value) => [
+                                        formatCurrency(value),
+                                        "Revenue",
+                                    ]}
+                                    labelFormatter={(label) =>
+                                        formatDate(label)
+                                    }
                                 />
                                 <Area
                                     type="monotone"
@@ -199,11 +252,16 @@ const Dashboard = () => {
                     <h3 className="text-lg font-semibold text-foreground mb-4">
                         Transactions Trend (Last 7 Days)
                     </h3>
-                    <div className="h-[200px] w-full">
+                    <div className="h-50 w-full">
                         <ResponsiveContainer width="100%" height="100%">
                             <BarChart
                                 data={stats.weeklyStats}
-                                margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
+                                margin={{
+                                    top: 10,
+                                    right: 10,
+                                    left: 0,
+                                    bottom: 0,
+                                }}
                             >
                                 <XAxis
                                     dataKey="date"
@@ -212,9 +270,13 @@ const Dashboard = () => {
                                     tick={{ fontSize: 12, fill: "#64748b" }}
                                     dy={10}
                                     tickFormatter={(val) =>
-                                        new Date(val).toLocaleDateString("en-US", {
-                                            weekday: "short",
-                                        })
+                                        new Date(val).toLocaleDateString(
+                                            "en-US",
+                                            {
+                                                timeZone: "UTC",
+                                                weekday: "short",
+                                            }
+                                        )
                                     }
                                 />
                                 <YAxis
@@ -230,12 +292,24 @@ const Dashboard = () => {
                                 />
                                 <Tooltip
                                     contentStyle={{
+                                        backgroundColor: "var(--card)",
+                                        border: "1px solid var(--border)",
                                         borderRadius: "8px",
-                                        border: "none",
-                                        boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
+                                        boxShadow:
+                                            "0 4px 6px -1px rgb(0 0 0 / 0.1)",
                                     }}
-                                    cursor={{ fill: "rgba(241, 245, 249, 0.5)" }}
-                                    labelFormatter={(label) => formatDateTime(label)}
+                                    labelStyle={{
+                                        color: "var(--card-foreground)",
+                                    }}
+                                    itemStyle={{
+                                        color: "var(--card-foreground)",
+                                    }}
+                                    cursor={{
+                                        fill: "rgba(241, 245, 249, 0.5)",
+                                    }}
+                                    labelFormatter={(label) =>
+                                        formatDate(label)
+                                    }
                                 />
                                 <Bar
                                     dataKey="transactions"
@@ -250,12 +324,78 @@ const Dashboard = () => {
 
                 {/* Vehicle Distribution Chart */}
                 <div className="bg-card text-card-foreground rounded-xl shadow-sm border border-border p-6">
-                    <h3 className="text-lg font-semibold text-foreground mb-4">
-                        Today's Vehicle Distribution
-                    </h3>
-                    <div className="h-[300px] w-full">
+                    <div className="flex justify-between items-center mb-4">
+                        <h3 className="text-lg font-semibold text-foreground">
+                            Today's Vehicle Distribution
+                        </h3>
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 rounded-full text-muted-foreground hover:text-foreground cursor-pointer flex items-center justify-center p-0"
+                                >
+                                    <Info className="h-4 w-4" />
+                                    <span className="sr-only">Info</span>
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent align="end" className="w-64 p-4">
+                                <div className="space-y-3">
+                                    <h4 className="font-semibold text-sm leading-none">
+                                        Vehicle Legend & Counts
+                                    </h4>
+                                    <div className="space-y-2 pt-1">
+                                        {stats.vehicleStats &&
+                                        stats.vehicleStats.length > 0 ? (
+                                            stats.vehicleStats.map(
+                                                (entry, index) => (
+                                                    <div
+                                                        key={index}
+                                                        className="flex items-center justify-between text-xs py-0.5"
+                                                    >
+                                                        <div className="flex items-center gap-2">
+                                                            <span
+                                                                className="w-3 h-3 rounded-full shrink-0"
+                                                                style={{
+                                                                    backgroundColor:
+                                                                        CHART_COLORS[
+                                                                            index %
+                                                                                CHART_COLORS.length
+                                                                        ],
+                                                                }}
+                                                            />
+                                                            <span className="font-medium text-muted-foreground">
+                                                                {
+                                                                    entry.vehicleType
+                                                                }
+                                                            </span>
+                                                        </div>
+                                                        <span className="font-bold text-foreground">
+                                                            {entry.count}
+                                                        </span>
+                                                    </div>
+                                                )
+                                            )
+                                        ) : (
+                                            <p className="text-xs text-muted-foreground text-center py-2">
+                                                No vehicle data available
+                                            </p>
+                                        )}
+                                    </div>
+                                </div>
+                            </PopoverContent>
+                        </Popover>
+                    </div>
+                    <div className="h-75 w-full">
                         <ResponsiveContainer width="100%" height="100%">
-                            <PieChart margin={{ top: 10, right: 10, left: 10, bottom: 0 }}>
+                            <PieChart
+                                margin={{
+                                    top: 10,
+                                    right: 10,
+                                    left: 10,
+                                    bottom: 0,
+                                }}
+                            >
                                 <Pie
                                     data={stats.vehicleStats}
                                     cx="50%"
@@ -270,7 +410,9 @@ const Dashboard = () => {
                                             x={x}
                                             y={y}
                                             className="fill-muted-foreground"
-                                            textAnchor={x > cx ? "start" : "end"}
+                                            textAnchor={
+                                                x > cx ? "start" : "end"
+                                            }
                                             dominantBaseline="central"
                                             fontSize={11}
                                         >
@@ -281,25 +423,37 @@ const Dashboard = () => {
                                     {stats.vehicleStats?.map((entry, index) => (
                                         <Cell
                                             key={`cell-${index}`}
-                                            fill={CHART_COLORS[index % CHART_COLORS.length]}
+                                            fill={
+                                                CHART_COLORS[
+                                                    index % CHART_COLORS.length
+                                                ]
+                                            }
                                         />
                                     ))}
                                 </Pie>
                                 <Tooltip
                                     contentStyle={{
+                                        backgroundColor: "var(--card)",
+                                        border: "1px solid var(--border)",
                                         borderRadius: "8px",
-                                        border: "none",
-                                        boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
+                                        boxShadow:
+                                            "0 4px 6px -1px rgb(0 0 0 / 0.1)",
+                                    }}
+                                    labelStyle={{
+                                        color: "var(--card-foreground)",
+                                    }}
+                                    itemStyle={{
+                                        color: "var(--card-foreground)",
                                     }}
                                 />
-                                <Legend wrapperStyle={{ paddingTop: "20px" }} />
+                                {/* <Legend wrapperStyle={{ paddingTop: "20px" }} /> */}
                             </PieChart>
                         </ResponsiveContainer>
                     </div>
                 </div>
 
                 {/* Gate Collection Table */}
-                <div className="bg-card text-card-foreground rounded-xl shadow-sm border border-border flex flex-col overflow-hidden h-[395px]">
+                <div className="bg-card text-card-foreground rounded-xl shadow-sm border border-border flex flex-col overflow-hidden h-98.75">
                     <div className="px-6 py-5 border-b border-border shrink-0">
                         <h3 className="text-lg font-semibold text-foreground">
                             Today's Gate Collection
@@ -309,9 +463,15 @@ const Dashboard = () => {
                         <table className="w-full text-sm text-left">
                             <thead className="text-xs text-muted-foreground bg-muted/50 uppercase sticky top-0 z-10">
                                 <tr>
-                                    <th className="px-6 py-4 font-medium">Gate Name</th>
-                                    <th className="px-6 py-4 font-medium text-right">Txns</th>
-                                    <th className="px-6 py-4 font-medium text-right">Collection</th>
+                                    <th className="px-6 py-4 font-medium">
+                                        Gate Name
+                                    </th>
+                                    <th className="px-6 py-4 font-medium text-right">
+                                        Txns
+                                    </th>
+                                    <th className="px-6 py-4 font-medium text-right">
+                                        Collection
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-border">
@@ -328,7 +488,9 @@ const Dashboard = () => {
                                                 {gate.transactions.toLocaleString()}
                                             </td>
                                             <td className="px-6 py-4 font-medium text-emerald-600 dark:text-emerald-400 text-right">
-                                                {formatCurrency(gate.collection)}
+                                                {formatCurrency(
+                                                    gate.collection
+                                                )}
                                             </td>
                                         </tr>
                                     ))
@@ -359,12 +521,22 @@ const Dashboard = () => {
                     <table className="w-full text-sm text-left">
                         <thead className="text-xs text-muted-foreground bg-muted/50 uppercase">
                             <tr>
-                                <th className="px-6 py-4 font-medium">Ticket No</th>
-                                <th className="px-6 py-4 font-medium">Vehicle No</th>
+                                <th className="px-6 py-4 font-medium">
+                                    Ticket No
+                                </th>
+                                <th className="px-6 py-4 font-medium">
+                                    Vehicle No
+                                </th>
                                 <th className="px-6 py-4 font-medium">Type</th>
-                                <th className="px-6 py-4 font-medium">Entry Time</th>
-                                <th className="px-6 py-4 font-medium">Amount</th>
-                                <th className="px-6 py-4 font-medium">Status</th>
+                                <th className="px-6 py-4 font-medium">
+                                    Entry Time
+                                </th>
+                                <th className="px-6 py-4 font-medium">
+                                    Amount
+                                </th>
+                                <th className="px-6 py-4 font-medium">
+                                    Status
+                                </th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-border">
@@ -379,16 +551,23 @@ const Dashboard = () => {
                                         </td>
                                         <td className="px-6 py-4">
                                             <div className="flex items-center gap-2">
-                                                <Car size={16} className="text-muted-foreground" />
+                                                <Car
+                                                    size={16}
+                                                    className="text-muted-foreground"
+                                                />
                                                 {tx.Vehicle_No}
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4">{tx.Vehicle_TYPE}</td>
+                                        <td className="px-6 py-4">
+                                            {tx.Vehicle_TYPE}
+                                        </td>
                                         <td className="px-6 py-4 text-muted-foreground">
                                             {formatDateTime(tx.Entry_Gate_DTM)}
                                         </td>
                                         <td className="px-6 py-4 font-medium text-emerald-600 dark:text-emerald-400">
-                                            {formatCurrency(tx.Total_Amount || 0)}
+                                            {formatCurrency(
+                                                tx.Total_Amount || 0
+                                            )}
                                         </td>
                                         <td className="px-6 py-4">
                                             {tx.Exit_Gate_DTM ? (
@@ -417,6 +596,20 @@ const Dashboard = () => {
                     </table>
                 </div>
             </div>
+
+            {/* Floating Refresh Button for Tablet and PC */}
+            <Button
+                onClick={() => fetchDashboardStats(false)}
+                disabled={refreshing}
+                size="icon"
+                className="hidden md:flex fixed bottom-6 right-6 z-40 h-12 w-12 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:scale-105 active:scale-95 cursor-pointer items-center justify-center border-none"
+                title="Refresh Dashboard"
+            >
+                <RotateCw
+                    className={`h-5 w-5 ${refreshing ? "animate-spin" : ""}`}
+                />
+                <span className="sr-only">Refresh</span>
+            </Button>
         </div>
     );
 };

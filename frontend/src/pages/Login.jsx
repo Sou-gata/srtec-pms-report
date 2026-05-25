@@ -1,6 +1,15 @@
 import { useState, useContext, useEffect } from "react";
 import { motion } from "framer-motion";
-import { User, Lock, ArrowRight, Loader2, ShieldCheck, Info, Sun, Moon } from "lucide-react";
+import {
+    User,
+    Lock,
+    ArrowRight,
+    Loader2,
+    ShieldCheck,
+    Info,
+    Sun,
+    Moon,
+} from "lucide-react";
 import { FaRegCopy } from "react-icons/fa";
 import {
     Dialog,
@@ -77,7 +86,9 @@ const Login = () => {
             if (res.success) {
                 const data = res.data;
                 if (res.data.User_Image?.data) {
-                    res.data.User_Image = bufferToBase64Image(res.data.User_Image.data);
+                    res.data.User_Image = bufferToBase64Image(
+                        res.data.User_Image.data
+                    );
                 }
                 const vehicles = data.vehicles.sort(
                     (a, b) => a.Vehicle_Order_Index - b.Vehicle_Order_Index
@@ -133,10 +144,17 @@ const Login = () => {
                         <motion.div
                             initial={{ scale: 0.5, opacity: 0, rotate: -20 }}
                             animate={{ scale: 1, opacity: 1, rotate: 0 }}
-                            transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
+                            transition={{
+                                delay: 0.2,
+                                type: "spring",
+                                stiffness: 200,
+                            }}
                             className="w-20 h-20 bg-linear-to-br from-primary to-indigo-600 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-2xl shadow-primary/30 rotate-3 group-hover:rotate-0 transition-transform duration-500"
                         >
-                            <ShieldCheck className="text-primary-foreground" size={40} />
+                            <ShieldCheck
+                                className="text-primary-foreground"
+                                size={40}
+                            />
                         </motion.div>
                         <h1 className="text-4xl font-black tracking-tight mb-3 bg-clip-text text-transparent bg-linear-to-r from-primary to-indigo-600">
                             SRTEC PMS
@@ -148,7 +166,10 @@ const Login = () => {
 
                     <form onSubmit={handleSubmit} className="space-y-6">
                         <div className="space-y-2">
-                            <label className="text-sm font-medium ml-1" htmlFor="username">
+                            <label
+                                className="text-sm font-medium ml-1"
+                                htmlFor="username"
+                            >
                                 Username <span className="text-red-500">*</span>
                             </label>
                             <div className="relative group">
@@ -161,7 +182,9 @@ const Login = () => {
                                     type="text"
                                     required
                                     value={username}
-                                    onChange={(e) => setUsername(e.target.value)}
+                                    onChange={(e) =>
+                                        setUsername(e.target.value)
+                                    }
                                     placeholder="admin_srtec"
                                     className="w-full pl-10 pr-4 py-3 bg-secondary/30 border border-border rounded-xl outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 transition-all"
                                 />
@@ -170,8 +193,12 @@ const Login = () => {
 
                         <div className="space-y-2">
                             <div className="flex justify-between items-center ml-1">
-                                <label className="text-sm font-medium" htmlFor="password">
-                                    Password <span className="text-red-500">*</span>
+                                <label
+                                    className="text-sm font-medium"
+                                    htmlFor="password"
+                                >
+                                    Password{" "}
+                                    <span className="text-red-500">*</span>
                                 </label>
                             </div>
                             <div className="relative group">
@@ -184,7 +211,9 @@ const Login = () => {
                                     type="password"
                                     required
                                     value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
+                                    onChange={(e) =>
+                                        setPassword(e.target.value)
+                                    }
                                     placeholder="••••••••"
                                     className="w-full pl-10 pr-4 py-3 bg-secondary/30 border border-border rounded-xl outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 transition-all"
                                 />
@@ -213,7 +242,8 @@ const Login = () => {
                 </div>
 
                 <p className="text-center text-xs text-muted-foreground mt-8 opacity-50">
-                    &copy; 2026 SRTEC Parking Management System. All rights reserved.
+                    &copy; 2026 SRTEC Parking Management System. All rights
+                    reserved.
                 </p>
             </motion.div>
             <Toaster position="top-right" />
@@ -235,16 +265,23 @@ const Login = () => {
                 <Dialog>
                     <DialogTrigger asChild>
                         <button className="p-3 rounded-full bg-card/40 backdrop-blur-md border border-white/20 shadow-lg hover:bg-card/60 transition-all text-muted-foreground hover:text-primary group">
-                            <Info size={24} className="group-hover:scale-110 transition-transform" />
+                            <Info
+                                size={24}
+                                className="group-hover:scale-110 transition-transform"
+                            />
                         </button>
                     </DialogTrigger>
-                    <DialogContent unbounded={true} className="w-full max-w-[calc(100%-2rem)] sm:max-w-[500px]">
+                    <DialogContent
+                        unbounded={true}
+                        className="w-full max-w-[calc(100%-2rem)] sm:max-w-[500px]"
+                    >
                         <DialogHeader>
                             <DialogTitle className="text-2xl font-black bg-clip-text text-transparent bg-linear-to-r from-primary to-indigo-600">
                                 SRTEC PMS
                             </DialogTitle>
                             <DialogDescription className="sr-only">
-                                Information about the SRTEC Parking Management System.
+                                Information about the SRTEC Parking Management
+                                System.
                             </DialogDescription>
                         </DialogHeader>
                         <div className="space-y-6 py-4">
@@ -254,12 +291,19 @@ const Login = () => {
                                         Machine ID
                                     </p>
                                     <div className="flex items-center gap-3">
-                                        <p className="font-bold text-primary">{machineID.uuid}</p>
+                                        <p className="font-bold text-primary">
+                                            {machineID.uuid}
+                                        </p>
                                         <FaRegCopy
                                             className="text-gray-500 hover:cursor-pointer"
                                             onClick={() => {
-                                                toast("success", "Machine ID copied to clipboard");
-                                                navigator.clipboard.writeText(machineID.uuid);
+                                                toast(
+                                                    "success",
+                                                    "Machine ID copied to clipboard"
+                                                );
+                                                navigator.clipboard.writeText(
+                                                    machineID.uuid
+                                                );
                                             }}
                                         />
                                     </div>
@@ -269,13 +313,15 @@ const Login = () => {
                                 <div className="p-4 rounded-2xl bg-secondary/30 border border-border">
                                     <div className="flex flex-col justify-center gap-3">
                                         <p className="font-bold text-primary">
-                                            Can't connect with the SRTEC PMS Agent!
+                                            Can't connect with the SRTEC PMS
+                                            Agent!
                                             <br />
                                         </p>
                                         <p className="text-xs text-muted-foreground">
-                                            Please make sure the SRTEC PMS Agent is installed and
-                                            running.
-                                            <br /> If not installed download from{" "}
+                                            Please make sure the SRTEC PMS Agent
+                                            is installed and running.
+                                            <br /> If not installed download
+                                            from{" "}
                                             <span
                                                 onClick={async () => {
                                                     try {
@@ -283,7 +329,10 @@ const Login = () => {
                                                             "/assets/download-exe"
                                                         );
                                                     } catch (error) {
-                                                        toast("error", error.message);
+                                                        toast(
+                                                            "error",
+                                                            error.message
+                                                        );
                                                     }
                                                 }}
                                                 className="text-primary hover:cursor-pointer hover:underline"

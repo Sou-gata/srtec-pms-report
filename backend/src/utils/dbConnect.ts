@@ -25,6 +25,7 @@ const config = {
         min: 0,
         idleTimeoutMillis: 30000,
     },
+    requestTimeout: 30000,
 };
 
 const poolPromise = new sql.ConnectionPool(config)

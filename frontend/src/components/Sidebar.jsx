@@ -47,8 +47,16 @@ const menuItems = [
                         path: "/reports/transaction-details",
                         icon: List,
                     },
-                    { label: "Transaction Info", path: "/reports/transaction-info", icon: Info },
-                    { label: "Vehicle Info", path: "/reports/vehicle-info", icon: Car },
+                    {
+                        label: "Transaction Info",
+                        path: "/reports/transaction-info",
+                        icon: Info,
+                    },
+                    {
+                        label: "Vehicle Info",
+                        path: "/reports/vehicle-info",
+                        icon: Car,
+                    },
                     {
                         label: "Gate Wise Collection",
                         path: "/reports/gate-collection-details",
@@ -65,16 +73,32 @@ const menuItems = [
                 label: "Equipment Status",
                 icon: FileText,
                 items: [
-                    { label: "Computer Status", path: "/reports/computer-status", icon: Activity },
-                    { label: "Gate Status", path: "/reports/gate-status", icon: ShieldCheck },
+                    {
+                        label: "Computer Status",
+                        path: "/reports/computer-status",
+                        icon: Activity,
+                    },
+                    {
+                        label: "Gate Status",
+                        path: "/reports/gate-status",
+                        icon: ShieldCheck,
+                    },
                 ],
             },
             {
                 label: "Login/Logout Details",
                 icon: User,
                 items: [
-                    { label: "Gate User", path: "/reports/gate-user", icon: User },
-                    { label: "Computer User", path: "/reports/computer-user", icon: Monitor },
+                    {
+                        label: "Gate User",
+                        path: "/reports/gate-user",
+                        icon: User,
+                    },
+                    {
+                        label: "Computer User",
+                        path: "/reports/computer-user",
+                        icon: Monitor,
+                    },
                 ],
             },
         ],
@@ -112,7 +136,9 @@ const Sidebar = ({ isExpanded, setIsExpanded, isDesktop }) => {
     };
 
     const handleSubGroupClick = (subGroup) => {
-        setOpenSubGroup(openSubGroup === subGroup.label ? null : subGroup.label);
+        setOpenSubGroup(
+            openSubGroup === subGroup.label ? null : subGroup.label
+        );
     };
 
     const handleLogout = async () => {
@@ -134,23 +160,26 @@ const Sidebar = ({ isExpanded, setIsExpanded, isDesktop }) => {
             initial={false}
             animate={{
                 width: isDesktop ? (isExpanded ? 260 : 70) : 260,
-                x: isDesktop ? 0 : (isExpanded ? 0 : -260),
+                x: isDesktop ? 0 : isExpanded ? 0 : -260,
             }}
             transition={
                 isDesktop
                     ? { type: "spring", stiffness: 300, damping: 30 }
                     : { type: "tween", ease: "easeOut", duration: 0.3 }
             }
-            className={`h-screen border-sidebar-border flex flex-col transition-colors duration-300 z-50 ${isDesktop
-                ? "bg-sidebar/50 backdrop-blur-xl border-r relative"
-                : "fixed left-0 top-0 shadow-2xl bg-sidebar/95 backdrop-blur-2xl"
-                }`}
+            className={`h-screen border-sidebar-border flex flex-col transition-colors duration-300 z-50 ${
+                isDesktop
+                    ? "bg-sidebar/50 backdrop-blur-xl border-r relative"
+                    : "fixed left-0 top-0 shadow-2xl bg-sidebar/95 backdrop-blur-2xl"
+            }`}
         >
             {/* Logo Section */}
             <div className="h-20 flex items-center justify-between px-3 overflow-hidden">
                 <div className="flex items-center">
                     <div className="w-12 h-12 rounded-2xl bg-linear-to-br from-primary to-indigo-600 flex items-center justify-center shrink-0 shadow-lg shadow-primary/20">
-                        <span className="text-primary-foreground font-black text-2xl">S</span>
+                        <span className="text-primary-foreground font-black text-2xl">
+                            S
+                        </span>
                     </div>
                     <AnimatePresence>
                         {isExpanded && (
@@ -179,18 +208,23 @@ const Sidebar = ({ isExpanded, setIsExpanded, isDesktop }) => {
             </div>
 
             {/* Menu Items */}
-            <nav className={`flex-1 px-2 py-4 space-y-2 custom-scrollbar ${isExpanded ? "overflow-y-auto overflow-x-hidden" : "overflow-visible"}`}>
+            <nav
+                className={`flex-1 px-2 py-4 space-y-2 custom-scrollbar ${isExpanded ? "overflow-y-auto overflow-x-hidden" : "overflow-visible"}`}
+            >
                 {menuItems.map((item) => {
                     // Check active state
                     let isActive = location.pathname === item.path;
                     if (item.subItems) {
-                        isActive = isActive || location.pathname.startsWith(item.path);
+                        isActive =
+                            isActive || location.pathname.startsWith(item.path);
                     }
                     if (item.subGroups) {
                         isActive =
                             isActive ||
                             item.subGroups.some((sg) =>
-                                sg.items.some((si) => location.pathname === si.path)
+                                sg.items.some(
+                                    (si) => location.pathname === si.path
+                                )
                             );
                     }
 
@@ -200,20 +234,30 @@ const Sidebar = ({ isExpanded, setIsExpanded, isDesktop }) => {
                         <div
                             key={item.label}
                             className="space-y-1 relative"
-                            onMouseEnter={() => !isExpanded && setHoveredItem(item.label)}
-                            onMouseLeave={() => !isExpanded && setHoveredItem(null)}
+                            onMouseEnter={() =>
+                                !isExpanded && setHoveredItem(item.label)
+                            }
+                            onMouseLeave={() =>
+                                !isExpanded && setHoveredItem(null)
+                            }
                         >
                             <button
                                 onClick={() => handleItemClick(item)}
-                                className={`w-full cursor-pointer flex items-center p-3.5 ps-4 rounded-md transition-all duration-300 group relative ${isActive && !item.subItems && !item.subGroups
-                                    ? "bg-linear-to-r from-primary/15 to-indigo-500/10 text-primary shadow-sm"
-                                    : "text-sidebar-foreground/60 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
-                                    }`}
+                                className={`w-full cursor-pointer flex items-center p-3.5 ps-4 rounded-md transition-all duration-300 group relative ${
+                                    isActive &&
+                                    !item.subItems &&
+                                    !item.subGroups
+                                        ? "bg-linear-to-r from-primary/15 to-indigo-500/10 text-primary shadow-sm"
+                                        : "text-sidebar-foreground/60 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
+                                }`}
                             >
                                 <item.icon
                                     size={22}
-                                    className={`shrink-0 transition-colors ${isActive ? "text-primary" : "group-hover:text-primary/70"
-                                        }`}
+                                    className={`shrink-0 transition-colors ${
+                                        isActive
+                                            ? "text-primary"
+                                            : "group-hover:text-primary/70"
+                                    }`}
                                 />
                                 <AnimatePresence>
                                     {isExpanded && (
@@ -226,14 +270,22 @@ const Sidebar = ({ isExpanded, setIsExpanded, isDesktop }) => {
                                             <span className="font-medium whitespace-nowrap">
                                                 {item.label}
                                             </span>
-                                            {(item.subItems || item.subGroups) && (
+                                            {(item.subItems ||
+                                                item.subGroups) && (
                                                 <motion.div
                                                     animate={{
-                                                        rotate: isSubmenuOpen ? 180 : 0,
+                                                        rotate: isSubmenuOpen
+                                                            ? 180
+                                                            : 0,
                                                     }}
-                                                    transition={{ duration: 0.2 }}
+                                                    transition={{
+                                                        duration: 0.2,
+                                                    }}
                                                 >
-                                                    <ChevronDown size={16} className="opacity-50" />
+                                                    <ChevronDown
+                                                        size={16}
+                                                        className="opacity-50"
+                                                    />
                                                 </motion.div>
                                             )}
                                         </motion.div>
@@ -265,64 +317,90 @@ const Sidebar = ({ isExpanded, setIsExpanded, isDesktop }) => {
                                             </div>
                                             <div className="space-y-0.5">
                                                 {item.subItems &&
-                                                    item.subItems.map((subItem) => (
-                                                        <button
-                                                            key={subItem.path}
-                                                            onClick={() => navigate(subItem.path)}
-                                                            className="w-full cursor-pointer flex items-center p-2.5 rounded-lg text-sidebar-foreground/60 hover:text-primary hover:bg-primary/5 transition-all duration-200 group/item"
-                                                        >
-                                                            {subItem.icon && (
-                                                                <subItem.icon
-                                                                    size={18}
-                                                                    className="mr-3 opacity-70 group-hover/item:opacity-100"
-                                                                />
-                                                            )}
-                                                            <span className="text-sm font-medium">
-                                                                {subItem.label}
-                                                            </span>
-                                                        </button>
-                                                    ))}
+                                                    item.subItems.map(
+                                                        (subItem) => (
+                                                            <button
+                                                                key={
+                                                                    subItem.path
+                                                                }
+                                                                onClick={() =>
+                                                                    navigate(
+                                                                        subItem.path
+                                                                    )
+                                                                }
+                                                                className="w-full cursor-pointer flex items-center p-2.5 rounded-lg text-sidebar-foreground/60 hover:text-primary hover:bg-primary/5 transition-all duration-200 group/item"
+                                                            >
+                                                                {subItem.icon && (
+                                                                    <subItem.icon
+                                                                        size={
+                                                                            18
+                                                                        }
+                                                                        className="mr-3 opacity-70 group-hover/item:opacity-100"
+                                                                    />
+                                                                )}
+                                                                <span className="text-sm font-medium">
+                                                                    {
+                                                                        subItem.label
+                                                                    }
+                                                                </span>
+                                                            </button>
+                                                        )
+                                                    )}
 
                                                 {item.subGroups &&
-                                                    item.subGroups.map((subGroup) => (
-                                                        <div
-                                                            key={subGroup.label}
-                                                            className="relative"
-                                                            onMouseEnter={() =>
-                                                                setHoveredSubGroup(subGroup.label)
-                                                            }
-                                                            onMouseLeave={() =>
-                                                                setHoveredSubGroup(null)
-                                                            }
-                                                        >
+                                                    item.subGroups.map(
+                                                        (subGroup) => (
                                                             <div
-                                                                className={`flex items-center justify-between p-2.5 rounded-lg transition-all duration-200 cursor-pointer group/group ${hoveredSubGroup ===
+                                                                key={
                                                                     subGroup.label
-                                                                    ? "bg-primary/10 text-primary"
-                                                                    : "text-sidebar-foreground/60 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
-                                                                    }`}
+                                                                }
+                                                                className="relative"
+                                                                onMouseEnter={() =>
+                                                                    setHoveredSubGroup(
+                                                                        subGroup.label
+                                                                    )
+                                                                }
+                                                                onMouseLeave={() =>
+                                                                    setHoveredSubGroup(
+                                                                        null
+                                                                    )
+                                                                }
                                                             >
-                                                                <div className="flex items-center">
-                                                                    {subGroup.icon && (
-                                                                        <subGroup.icon
-                                                                            size={18}
-                                                                            className="mr-3 opacity-70 group-hover/group:opacity-100"
-                                                                        />
-                                                                    )}
-                                                                    <span className="text-sm font-medium">
-                                                                        {subGroup.label}
-                                                                    </span>
+                                                                <div
+                                                                    className={`flex items-center justify-between p-2.5 rounded-lg transition-all duration-200 cursor-pointer group/group ${
+                                                                        hoveredSubGroup ===
+                                                                        subGroup.label
+                                                                            ? "bg-primary/10 text-primary"
+                                                                            : "text-sidebar-foreground/60 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
+                                                                    }`}
+                                                                >
+                                                                    <div className="flex items-center">
+                                                                        {subGroup.icon && (
+                                                                            <subGroup.icon
+                                                                                size={
+                                                                                    18
+                                                                                }
+                                                                                className="mr-3 opacity-70 group-hover/group:opacity-100"
+                                                                            />
+                                                                        )}
+                                                                        <span className="text-sm font-medium">
+                                                                            {
+                                                                                subGroup.label
+                                                                            }
+                                                                        </span>
+                                                                    </div>
+                                                                    <ChevronRight
+                                                                        size={
+                                                                            14
+                                                                        }
+                                                                        className="opacity-40"
+                                                                    />
                                                                 </div>
-                                                                <ChevronRight
-                                                                    size={14}
-                                                                    className="opacity-40"
-                                                                />
-                                                            </div>
 
-                                                            {/* Level 2 Popover (SubGroup Items) */}
-                                                            <AnimatePresence>
-                                                                {hoveredSubGroup ===
-                                                                    subGroup.label && (
+                                                                {/* Level 2 Popover (SubGroup Items) */}
+                                                                <AnimatePresence>
+                                                                    {hoveredSubGroup ===
+                                                                        subGroup.label && (
                                                                         <motion.div
                                                                             initial={{
                                                                                 opacity: 0,
@@ -340,12 +418,16 @@ const Sidebar = ({ isExpanded, setIsExpanded, isDesktop }) => {
                                                                         >
                                                                             <div className="px-3 py-1.5 border-b border-sidebar-border/50 mb-1">
                                                                                 <span className="font-bold text-[10px] uppercase tracking-widest text-sidebar-foreground/40">
-                                                                                    {subGroup.label}
+                                                                                    {
+                                                                                        subGroup.label
+                                                                                    }
                                                                                 </span>
                                                                             </div>
                                                                             <div className="space-y-0.5">
                                                                                 {subGroup.items.map(
-                                                                                    (si) => (
+                                                                                    (
+                                                                                        si
+                                                                                    ) => (
                                                                                         <button
                                                                                             key={
                                                                                                 si.path
@@ -376,9 +458,10 @@ const Sidebar = ({ isExpanded, setIsExpanded, isDesktop }) => {
                                                                             </div>
                                                                         </motion.div>
                                                                     )}
-                                                            </AnimatePresence>
-                                                        </div>
-                                                    ))}
+                                                                </AnimatePresence>
+                                                            </div>
+                                                        )
+                                                    )}
                                             </div>
                                         </motion.div>
                                     )}
@@ -398,26 +481,34 @@ const Sidebar = ({ isExpanded, setIsExpanded, isDesktop }) => {
                                             {item.subItems &&
                                                 item.subItems.map((subItem) => {
                                                     const isSubActive =
-                                                        location.pathname === subItem.path;
+                                                        location.pathname ===
+                                                        subItem.path;
                                                     return (
                                                         <button
                                                             key={subItem.path}
                                                             onClick={() => {
-                                                                navigate(subItem.path);
-                                                                if (!isDesktop) setIsExpanded(false);
+                                                                navigate(
+                                                                    subItem.path
+                                                                );
+                                                                if (!isDesktop)
+                                                                    setIsExpanded(
+                                                                        false
+                                                                    );
                                                             }}
-                                                            className={`w-full cursor-pointer flex items-center p-2.5 rounded-md transition-all duration-200 group ${isSubActive
-                                                                ? "text-primary bg-primary/5"
-                                                                : "text-sidebar-foreground/50 hover:text-sidebar-foreground hover:bg-sidebar-accent/30"
-                                                                }`}
+                                                            className={`w-full cursor-pointer flex items-center p-2.5 rounded-md transition-all duration-200 group ${
+                                                                isSubActive
+                                                                    ? "text-primary bg-primary/5"
+                                                                    : "text-sidebar-foreground/50 hover:text-sidebar-foreground hover:bg-sidebar-accent/30"
+                                                            }`}
                                                         >
                                                             {subItem.icon && (
                                                                 <subItem.icon
                                                                     size={18}
-                                                                    className={`mr-3 transition-colors ${isSubActive
-                                                                        ? "text-primary"
-                                                                        : "group-hover:text-primary/50"
-                                                                        }`}
+                                                                    className={`mr-3 transition-colors ${
+                                                                        isSubActive
+                                                                            ? "text-primary"
+                                                                            : "group-hover:text-primary/50"
+                                                                    }`}
                                                                 />
                                                             )}
                                                             <span className="text-sm font-medium">
@@ -429,113 +520,139 @@ const Sidebar = ({ isExpanded, setIsExpanded, isDesktop }) => {
 
                                             {/* Render SubGroups */}
                                             {item.subGroups &&
-                                                item.subGroups.map((subGroup) => {
-                                                    const isGroupOpen =
-                                                        openSubGroup === subGroup.label;
-                                                    const isGroupActive = subGroup.items.some(
-                                                        (si) => location.pathname === si.path
-                                                    );
+                                                item.subGroups.map(
+                                                    (subGroup) => {
+                                                        const isGroupOpen =
+                                                            openSubGroup ===
+                                                            subGroup.label;
+                                                        const isGroupActive =
+                                                            subGroup.items.some(
+                                                                (si) =>
+                                                                    location.pathname ===
+                                                                    si.path
+                                                            );
 
-                                                    return (
-                                                        <div
-                                                            key={subGroup.label}
-                                                            className="space-y-1 mt-2"
-                                                        >
-                                                            <button
-                                                                onClick={() =>
-                                                                    handleSubGroupClick(subGroup)
+                                                        return (
+                                                            <div
+                                                                key={
+                                                                    subGroup.label
                                                                 }
-                                                                className={`w-full cursor-pointer flex items-center p-2.5 rounded-md transition-all duration-200 group ${isGroupActive || isGroupOpen
-                                                                    ? "text-sidebar-foreground font-semibold"
-                                                                    : "text-sidebar-foreground/60 hover:text-sidebar-foreground"
-                                                                    }`}
+                                                                className="space-y-1 mt-2"
                                                             >
-                                                                {subGroup.icon && (
-                                                                    <subGroup.icon
-                                                                        size={16}
-                                                                        className={`mr-2 ${isGroupActive ? "text-primary" : "opacity-70"}`}
-                                                                    />
-                                                                )}
-                                                                <span className="text-sm flex-1 text-left">
-                                                                    {subGroup.label}
-                                                                </span>
-                                                                <motion.div
-                                                                    animate={{
-                                                                        rotate: isGroupOpen
-                                                                            ? 180
-                                                                            : 0,
-                                                                    }}
+                                                                <button
+                                                                    onClick={() =>
+                                                                        handleSubGroupClick(
+                                                                            subGroup
+                                                                        )
+                                                                    }
+                                                                    className={`w-full cursor-pointer flex items-center p-2.5 rounded-md transition-all duration-200 group ${
+                                                                        isGroupActive ||
+                                                                        isGroupOpen
+                                                                            ? "text-sidebar-foreground font-semibold"
+                                                                            : "text-sidebar-foreground/60 hover:text-sidebar-foreground"
+                                                                    }`}
                                                                 >
-                                                                    <ChevronDown
-                                                                        size={14}
-                                                                        className="opacity-50"
-                                                                    />
-                                                                </motion.div>
-                                                            </button>
-
-                                                            <AnimatePresence>
-                                                                {isGroupOpen && (
+                                                                    {subGroup.icon && (
+                                                                        <subGroup.icon
+                                                                            size={
+                                                                                16
+                                                                            }
+                                                                            className={`mr-2 ${isGroupActive ? "text-primary" : "opacity-70"}`}
+                                                                        />
+                                                                    )}
+                                                                    <span className="text-sm flex-1 text-left">
+                                                                        {
+                                                                            subGroup.label
+                                                                        }
+                                                                    </span>
                                                                     <motion.div
-                                                                        initial={{
-                                                                            height: 0,
-                                                                            opacity: 0,
-                                                                        }}
                                                                         animate={{
-                                                                            height: "auto",
-                                                                            opacity: 1,
+                                                                            rotate: isGroupOpen
+                                                                                ? 180
+                                                                                : 0,
                                                                         }}
-                                                                        exit={{
-                                                                            height: 0,
-                                                                            opacity: 0,
-                                                                        }}
-                                                                        className="overflow-hidden"
                                                                     >
-                                                                        <div className="space-y-1 ml-4 pl-3 border-l border-sidebar-border/30">
-                                                                            {subGroup.items.map(
-                                                                                (si) => {
-                                                                                    const isItemActive =
-                                                                                        location.pathname ===
-                                                                                        si.path;
-                                                                                    return (
-                                                                                        <button
-                                                                                            key={
-                                                                                                si.path
-                                                                                            }
-                                                                                            onClick={() => {
-                                                                                                navigate(
-                                                                                                    si.path
-                                                                                                );
-                                                                                                if (!isDesktop) setIsExpanded(false);
-                                                                                            }}
-                                                                                            className={`w-full cursor-pointer flex items-center p-2 rounded-md transition-all duration-200 group ${isItemActive
-                                                                                                ? "text-primary bg-primary/5"
-                                                                                                : "text-sidebar-foreground/50 hover:text-sidebar-foreground hover:bg-sidebar-accent/30"
-                                                                                                }`}
-                                                                                        >
-                                                                                            {si.icon && (
-                                                                                                <si.icon
-                                                                                                    size={
-                                                                                                        14
-                                                                                                    }
-                                                                                                    className={`mr-2 ${isItemActive ? "text-primary" : "group-hover:text-primary/50"}`}
-                                                                                                />
-                                                                                            )}
-                                                                                            <span className="text-xs font-medium">
-                                                                                                {
-                                                                                                    si.label
-                                                                                                }
-                                                                                            </span>
-                                                                                        </button>
-                                                                                    );
-                                                                                }
-                                                                            )}
-                                                                        </div>
+                                                                        <ChevronDown
+                                                                            size={
+                                                                                14
+                                                                            }
+                                                                            className="opacity-50"
+                                                                        />
                                                                     </motion.div>
-                                                                )}
-                                                            </AnimatePresence>
-                                                        </div>
-                                                    );
-                                                })}
+                                                                </button>
+
+                                                                <AnimatePresence>
+                                                                    {isGroupOpen && (
+                                                                        <motion.div
+                                                                            initial={{
+                                                                                height: 0,
+                                                                                opacity: 0,
+                                                                            }}
+                                                                            animate={{
+                                                                                height: "auto",
+                                                                                opacity: 1,
+                                                                            }}
+                                                                            exit={{
+                                                                                height: 0,
+                                                                                opacity: 0,
+                                                                            }}
+                                                                            className="overflow-hidden"
+                                                                        >
+                                                                            <div className="space-y-1 ml-4 pl-3 border-l border-sidebar-border/30">
+                                                                                {subGroup.items.map(
+                                                                                    (
+                                                                                        si
+                                                                                    ) => {
+                                                                                        const isItemActive =
+                                                                                            location.pathname ===
+                                                                                            si.path;
+                                                                                        return (
+                                                                                            <button
+                                                                                                key={
+                                                                                                    si.path
+                                                                                                }
+                                                                                                onClick={() => {
+                                                                                                    navigate(
+                                                                                                        si.path
+                                                                                                    );
+                                                                                                    if (
+                                                                                                        !isDesktop
+                                                                                                    )
+                                                                                                        setIsExpanded(
+                                                                                                            false
+                                                                                                        );
+                                                                                                }}
+                                                                                                className={`w-full cursor-pointer flex items-center p-2 rounded-md transition-all duration-200 group ${
+                                                                                                    isItemActive
+                                                                                                        ? "text-primary bg-primary/5"
+                                                                                                        : "text-sidebar-foreground/50 hover:text-sidebar-foreground hover:bg-sidebar-accent/30"
+                                                                                                }`}
+                                                                                            >
+                                                                                                {si.icon && (
+                                                                                                    <si.icon
+                                                                                                        size={
+                                                                                                            14
+                                                                                                        }
+                                                                                                        className={`mr-2 ${isItemActive ? "text-primary" : "group-hover:text-primary/50"}`}
+                                                                                                    />
+                                                                                                )}
+                                                                                                <span className="text-xs font-medium">
+                                                                                                    {
+                                                                                                        si.label
+                                                                                                    }
+                                                                                                </span>
+                                                                                            </button>
+                                                                                        );
+                                                                                    }
+                                                                                )}
+                                                                            </div>
+                                                                        </motion.div>
+                                                                    )}
+                                                                </AnimatePresence>
+                                                            </div>
+                                                        );
+                                                    }
+                                                )}
                                         </div>
                                     </motion.div>
                                 )}
@@ -549,9 +666,7 @@ const Sidebar = ({ isExpanded, setIsExpanded, isDesktop }) => {
             <div className="p-0 border-t border-sidebar-border flex flex-col">
                 <Dialog>
                     <DialogTrigger asChild>
-                        <button
-                            className="w-full cursor-pointer flex items-center p-3 text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground transition-all duration-200 group relative"
-                        >
+                        <button className="w-full cursor-pointer flex items-center p-3 text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground transition-all duration-200 group relative">
                             <Info size={22} className="shrink-0" />
                             <AnimatePresence>
                                 {isExpanded && (
@@ -583,20 +698,32 @@ const Sidebar = ({ isExpanded, setIsExpanded, isDesktop }) => {
                             </DialogDescription>
                         </DialogHeader>
                         <div className="flex flex-col items-center text-center p-4 space-y-4">
-                            <div className="w-44 h-16 rounded-xl bg-white dark:bg-card p-2.5 flex items-center justify-center shrink-0 border border-border/50">
+                            <div className="w-44 h-16 rounded-xl pointer-events-none bg-white dark:bg-card p-2.5 flex items-center justify-center shrink-0 border border-border/50">
                                 {/* <span className="text-primary-foreground font-black text-3xl">S</span> */}
-                                <img src={logo} alt="logo" className="max-h-full max-w-full object-contain" />
+                                <img
+                                    src={logo}
+                                    alt="logo"
+                                    className="max-h-full max-w-full object-contain"
+                                />
                             </div>
                             <div>
-                                <h4 className="text-lg font-bold text-foreground">SRTEC Automation</h4>
+                                <h4 className="text-lg font-bold text-foreground">
+                                    SRTEC Automation
+                                </h4>
                             </div>
                             <div className="w-full border-t border-border pt-4 text-left space-y-2.5">
                                 <div className="flex justify-between text-sm">
-                                    <span className="text-muted-foreground">Software Version:</span>
-                                    <span className="font-semibold text-foreground">v1.0.0</span>
+                                    <span className="text-muted-foreground">
+                                        Software Version:
+                                    </span>
+                                    <span className="font-semibold text-foreground">
+                                        v1.0.0
+                                    </span>
                                 </div>
                                 <div className="flex justify-between text-sm">
-                                    <span className="text-muted-foreground">Support Email:</span>
+                                    <span className="text-muted-foreground">
+                                        Support Email:
+                                    </span>
                                     <a
                                         href="mailto:info@srtec.co.in"
                                         className="text-primary hover:underline font-semibold"
@@ -605,8 +732,12 @@ const Sidebar = ({ isExpanded, setIsExpanded, isDesktop }) => {
                                     </a>
                                 </div>
                                 <div className="flex justify-between text-sm">
-                                    <span className="text-muted-foreground">Developed by:</span>
-                                    <span className="font-semibold text-foreground">GBT Tech Solutions</span>
+                                    <span className="text-muted-foreground">
+                                        Developed by:
+                                    </span>
+                                    <span className="font-semibold text-foreground">
+                                        GBT Tech Solutions
+                                    </span>
                                 </div>
                             </div>
                         </div>
@@ -639,7 +770,11 @@ const Sidebar = ({ isExpanded, setIsExpanded, isDesktop }) => {
                     onClick={toggleSidebar}
                     className="absolute -right-3 top-20 w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-lg hover:scale-110 transition-transform z-30"
                 >
-                    {isExpanded ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
+                    {isExpanded ? (
+                        <ChevronLeft size={14} />
+                    ) : (
+                        <ChevronRight size={14} />
+                    )}
                 </button>
             )}
         </motion.div>

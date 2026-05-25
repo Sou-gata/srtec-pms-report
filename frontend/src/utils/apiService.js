@@ -8,14 +8,55 @@ const apiClient = axios.create({
     headers: {
         "Content-Type": "application/json",
     },
-    timeout: 20000,
+    timeout: 30000,
 });
+
+function adjustISOStringToLocalAsUTC(val) {
+    const d = new Date(val);
+    if (!isNaN(d.getTime())) {
+        const adjusted = new Date(d.getTime() - d.getTimezoneOffset() * 60 * 1000);
+        return adjusted.toISOString();
+    }
+    return val;
+}
+
+function adjustDates(obj) {
+    if (!obj || typeof obj !== "object") return obj;
+
+    if (obj instanceof Date) {
+        return new Date(obj.getTime() - obj.getTimezoneOffset() * 60 * 1000);
+    }
+
+    if (Array.isArray(obj)) {
+        return obj.map(adjustDates);
+    }
+
+    const newObj = {};
+    for (const [key, val] of Object.entries(obj)) {
+        if (val instanceof Date) {
+            newObj[key] = new Date(val.getTime() - val.getTimezoneOffset() * 60 * 1000);
+        } else if (typeof val === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(val)) {
+            newObj[key] = adjustISOStringToLocalAsUTC(val);
+        } else if (typeof val === "object" && val !== null) {
+            newObj[key] = adjustDates(val);
+        } else {
+            newObj[key] = val;
+        }
+    }
+    return newObj;
+}
 
 apiClient.interceptors.request.use(
     (config) => {
         const token = localStorage.getItem("token");
         if (token) {
             config.headers.Authorization = `Bearer ${token}`;
+        }
+        if (config.params) {
+            config.params = adjustDates(config.params);
+        }
+        if (config.data) {
+            config.data = adjustDates(config.data);
         }
         return config;
     },

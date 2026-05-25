@@ -150,9 +150,9 @@
                     <% if(showCol('Transaction_Type')) { %><td><%= tx.Transaction_Type ? tx.Transaction_Type.toUpperCase() : '--' %></td><% } %>
                     <% if(showCol('Vehicle_TYPE')) { %><td><%= tx.Vehicle_TYPE || '' %></td><% } %>
                     <% if(showCol('Vehicle_No')) { %><td><%= tx.Vehicle_No || '' %></td><% } %>
-                    <% if(showCol('Entry_Gate_DTM')) { %><td><%= tx.Entry_Gate_DTM ? new Date(tx.Entry_Gate_DTM).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).replace(',', '') : '' %></td><% } %>
+                    <% if(showCol('Entry_Gate_DTM')) { %><td><%= tx.Entry_Gate_DTM ? new Date(tx.Entry_Gate_DTM).toLocaleString('en-GB', { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).replace(',', '') : '' %></td><% } %>
                     <% if(showCol('Entry_Gate_Name')) { %><td><%= tx.Entry_Gate_Name || '' %></td><% } %>
-                    <% if(showCol('Exit_Gate_DTM')) { %><td><%= tx.Exit_Gate_DTM ? new Date(tx.Exit_Gate_DTM).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).replace(',', '') : '' %></td><% } %>
+                    <% if(showCol('Exit_Gate_DTM')) { %><td><%= tx.Exit_Gate_DTM ? new Date(tx.Exit_Gate_DTM).toLocaleString('en-GB', { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).replace(',', '') : '' %></td><% } %>
                     <% if(showCol('Exit_Gate_Name')) { %><td><%= tx.Exit_Gate_Name || '' %></td><% } %>
                     <% if(showCol('Parking_Time')) { %><td><%= tx.Parking_Time || '0' %></td><% } %>
                     <% if(showCol('Parking_Amount')) { %><td class="amount-col"><%= Number(tx.Parking_Amount || 0).toFixed(2) %></td><% } %>
