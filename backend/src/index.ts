@@ -32,6 +32,7 @@ app.use(express.static(path.join(__dirname, "../public")));
 app.use("/api/v1/users", require("./routes/users.routes"));
 app.use("/api/v1/reports", require("./routes/report.routes"));
 app.use("/api/v1/pdf", require("./routes/pdf.routes"));
+app.use("/api/v1/excel", require("./routes/excel.routes"));
 
 // Asset Download Route
 app.get("/api/v1/assets/download-exe", (req: Request, res: Response) => {

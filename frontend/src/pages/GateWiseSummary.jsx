@@ -44,8 +44,8 @@ const GateWiseSummary = () => {
             const params = {
                 ...filters,
                 agencyId: user?.Agency_ID || 1,
-                entryChecked: filters.entryChecked,
-                exitChecked: filters.exitChecked,
+                entryChecked: filters.paymentType === "manual open" ? true : filters.entryChecked,
+                exitChecked: filters.paymentType === "manual open" ? false : filters.exitChecked,
                 entryFromDate: filters.entryFromDate?.toISOString(),
                 entryToDate: filters.entryToDate?.toISOString(),
                 exitFromDate: filters.exitFromDate?.toISOString(),

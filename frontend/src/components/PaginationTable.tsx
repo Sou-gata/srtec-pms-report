@@ -11,10 +11,11 @@ import {
     ArrowDown,
     Settings2,
     Check,
-    Printer,
     Mail,
+    Download,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import DownloadDialog from "./DownloadDialog";
 
 export interface Column {
     key: string;
@@ -34,8 +35,10 @@ interface PaginationTableProps {
     title?: string | React.ReactNode;
     position?: "top" | "bottom";
     onPrintClick?: (visibleColumns: string[]) => void;
+    onExcelClick?: (visibleColumns: string[]) => void;
     onMailClick?: () => void;
     isPrintLoading?: boolean;
+    isExcelLoading?: boolean;
     resizable?: boolean;
     rowsPerPage?: number;
     onRowsPerPageChange?: (value: number) => void;
@@ -46,21 +49,37 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
     data = [],
     currentPage = 1,
     totalPages = 1,
-    onPageChange = () => { },
-    onSort = () => { },
+    onPageChange = () => {},
+    onSort = () => {},
     title,
     position = "bottom",
-    onPrintClick = () => { },
-    onMailClick = () => { },
+    onPrintClick,
+    onExcelClick,
+    onMailClick = () => {},
     isPrintLoading = false,
+    isExcelLoading = false,
     resizable = true,
     rowsPerPage = 10,
     onRowsPerPageChange,
 }) => {
     // State for visible columns
     const [visibleColumnKeys, setVisibleColumnKeys] = useState<Set<string>>(
-        new Set(columns.filter((col) => !col.hiddenByDefault).map((col) => col.key))
+        new Set(
+            columns.filter((col) => !col.hiddenByDefault).map((col) => col.key)
+        )
     );
+
+    const [isDownloadDialogOpen, setIsDownloadDialogOpen] = useState(false);
+
+    const handleDownloadClick = () => {
+        if (onPrintClick && onExcelClick) {
+            setIsDownloadDialogOpen(true);
+        } else if (onPrintClick) {
+            onPrintClick(Array.from(visibleColumnKeys));
+        } else if (onExcelClick) {
+            onExcelClick(Array.from(visibleColumnKeys));
+        }
+    };
 
     // Local state for rowsPerPage to handle debouncing
     const [localRowsPerPage, setLocalRowsPerPage] = useState(rowsPerPage);
@@ -90,43 +109,55 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
     );
 
     // State for column resizing
-    const [columnWidths, setColumnWidths] = useState<Record<string, number>>({});
-    const resizingRef = useRef<{ key: string; startX: number; startWidth: number } | null>(null);
+    const [columnWidths, setColumnWidths] = useState<Record<string, number>>(
+        {}
+    );
+    const resizingRef = useRef<{
+        key: string;
+        startX: number;
+        startWidth: number;
+    } | null>(null);
 
-    const handleResizeStart = useCallback((e: React.MouseEvent, key: string) => {
-        e.preventDefault();
-        const th = (e.target as HTMLElement).closest("th");
-        if (!th) return;
+    const handleResizeStart = useCallback(
+        (e: React.MouseEvent, key: string) => {
+            e.preventDefault();
+            const th = (e.target as HTMLElement).closest("th");
+            if (!th) return;
 
-        const startWidth = th.offsetWidth;
-        resizingRef.current = {
-            key,
-            startX: e.clientX,
-            startWidth,
-        };
+            const startWidth = th.offsetWidth;
+            resizingRef.current = {
+                key,
+                startX: e.clientX,
+                startWidth,
+            };
 
-        const handleMouseMove = (e: MouseEvent) => {
-            if (!resizingRef.current) return;
-            const currentKey = resizingRef.current.key;
-            const deltaX = e.clientX - resizingRef.current.startX;
-            const newWidth = Math.max(30, resizingRef.current.startWidth + deltaX); // Min width 30px
-            setColumnWidths((prev) => ({
-                ...prev,
-                [currentKey]: newWidth,
-            }));
-        };
+            const handleMouseMove = (e: MouseEvent) => {
+                if (!resizingRef.current) return;
+                const currentKey = resizingRef.current.key;
+                const deltaX = e.clientX - resizingRef.current.startX;
+                const newWidth = Math.max(
+                    30,
+                    resizingRef.current.startWidth + deltaX
+                ); // Min width 30px
+                setColumnWidths((prev) => ({
+                    ...prev,
+                    [currentKey]: newWidth,
+                }));
+            };
 
-        const handleMouseUp = () => {
-            resizingRef.current = null;
-            document.removeEventListener("mousemove", handleMouseMove);
-            document.removeEventListener("mouseup", handleMouseUp);
-            document.body.style.cursor = ""; // Reset cursor on body
-        };
+            const handleMouseUp = () => {
+                resizingRef.current = null;
+                document.removeEventListener("mousemove", handleMouseMove);
+                document.removeEventListener("mouseup", handleMouseUp);
+                document.body.style.cursor = ""; // Reset cursor on body
+            };
 
-        document.addEventListener("mousemove", handleMouseMove);
-        document.addEventListener("mouseup", handleMouseUp);
-        document.body.style.cursor = "col-resize"; // Apply cursor to body while dragging
-    }, []);
+            document.addEventListener("mousemove", handleMouseMove);
+            document.addEventListener("mouseup", handleMouseUp);
+            document.body.style.cursor = "col-resize"; // Apply cursor to body while dragging
+        },
+        []
+    );
 
     const toggleColumn = (key: string) => {
         const newVisible = new Set(visibleColumnKeys);
@@ -157,12 +188,20 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
         <div className="w-full">
             <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between px-2 mb-2">
                 {position === "bottom" ? (
-                    <div className="text-sm font-semibold text-foreground/80">{title}</div>
+                    <div className="text-sm font-semibold text-foreground/80">
+                        {title}
+                    </div>
                 ) : (
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                         <div className="text-xs text-muted-foreground">
-                            Page <span className="font-medium text-foreground">{currentPage}</span>{" "}
-                            of <span className="font-medium text-foreground">{totalPages}</span>
+                            Page{" "}
+                            <span className="font-medium text-foreground">
+                                {currentPage}
+                            </span>{" "}
+                            of{" "}
+                            <span className="font-medium text-foreground">
+                                {totalPages}
+                            </span>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
                             <div className="flex items-center gap-1">
@@ -180,16 +219,23 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
                                     variant="outline"
                                     size="sm"
                                     className="h-8 w-8 p-0"
-                                    onClick={() => onPageChange(currentPage - 1)}
+                                    onClick={() =>
+                                        onPageChange(currentPage - 1)
+                                    }
                                     disabled={currentPage <= 1}
                                 >
                                     <ChevronLeft className="h-4 w-4" />
-                                    <span className="sr-only">Previous page</span>
+                                    <span className="sr-only">
+                                        Previous page
+                                    </span>
                                 </Button>
                             </div>
 
                             <div className="flex items-center gap-1">
-                                {Array.from({ length: totalPages }, (_, i) => i + 1)
+                                {Array.from(
+                                    { length: totalPages },
+                                    (_, i) => i + 1
+                                )
                                     .filter((page) => {
                                         // Show first, last, and pages around current
                                         return (
@@ -200,18 +246,24 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
                                     })
                                     .map((page, index, array) => (
                                         <React.Fragment key={page}>
-                                            {index > 0 && array[index - 1] !== page - 1 && (
-                                                <span className="text-muted-foreground px-1">
-                                                    ...
-                                                </span>
-                                            )}
+                                            {index > 0 &&
+                                                array[index - 1] !==
+                                                    page - 1 && (
+                                                    <span className="text-muted-foreground px-1">
+                                                        ...
+                                                    </span>
+                                                )}
                                             <Button
                                                 variant={
-                                                    currentPage === page ? "default" : "outline"
+                                                    currentPage === page
+                                                        ? "default"
+                                                        : "outline"
                                                 }
                                                 size="sm"
                                                 className="h-8 w-8 p-0 text-xs"
-                                                onClick={() => onPageChange(page)}
+                                                onClick={() =>
+                                                    onPageChange(page)
+                                                }
                                             >
                                                 {page}
                                             </Button>
@@ -224,7 +276,9 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
                                     variant="outline"
                                     size="sm"
                                     className="h-8 w-8 p-0"
-                                    onClick={() => onPageChange(currentPage + 1)}
+                                    onClick={() =>
+                                        onPageChange(currentPage + 1)
+                                    }
                                     disabled={currentPage >= totalPages}
                                 >
                                     <ChevronRight className="h-4 w-4" />
@@ -242,21 +296,23 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
                                 </Button>
                             </div>
 
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                className="h-8 w-8 p-0 ml-2"
-                                title="Print"
-                                onClick={() => onPrintClick(Array.from(visibleColumnKeys))}
-                                disabled={isPrintLoading}
-                            >
-                                {isPrintLoading ? (
-                                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                                ) : (
-                                    <Printer className="h-4 w-4" />
-                                )}
-                                <span className="sr-only">Print</span>
-                            </Button>
+                            {(onPrintClick || onExcelClick) && (
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-8 w-8 p-0 ml-2"
+                                    title="Download"
+                                    onClick={handleDownloadClick}
+                                    disabled={isPrintLoading || isExcelLoading}
+                                >
+                                    {isPrintLoading || isExcelLoading ? (
+                                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                                    ) : (
+                                        <Download className="h-4 w-4" />
+                                    )}
+                                    <span className="sr-only">Download</span>
+                                </Button>
+                            )}
 
                             <Button
                                 variant="outline"
@@ -298,7 +354,7 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
                             <div className="text-sm font-medium border-b pb-2 mb-2">
                                 Toggle Columns
                             </div>
-                            <div className="max-h-[300px] overflow-y-auto space-y-1">
+                            <div className="max-h-75 overflow-y-auto space-y-1">
                                 {columns.map((column) => (
                                     <button
                                         key={column.key}
@@ -308,20 +364,25 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
                                         <div
                                             className={cn(
                                                 "flex items-center justify-center h-4 w-4 rounded border border-primary transition-colors",
-                                                visibleColumnKeys.has(column.key)
+                                                visibleColumnKeys.has(
+                                                    column.key
+                                                )
                                                     ? "bg-primary border-primary"
                                                     : "bg-transparent border-input group-hover:border-primary"
                                             )}
                                         >
-                                            {visibleColumnKeys.has(column.key) && (
+                                            {visibleColumnKeys.has(
+                                                column.key
+                                            ) && (
                                                 <Check className="h-3 w-3 text-primary-foreground" />
                                             )}
                                         </div>
                                         <span
                                             className={cn(
                                                 "truncate",
-                                                !visibleColumnKeys.has(column.key) &&
-                                                "text-muted-foreground"
+                                                !visibleColumnKeys.has(
+                                                    column.key
+                                                ) && "text-muted-foreground"
                                             )}
                                         >
                                             {column.header}
@@ -342,7 +403,10 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
                                 <th
                                     key={column.key}
                                     className="px-1 py-2 font-semibold text-xs uppercase tracking-wider text-center border-r relative group"
-                                    style={getColumnStyle(column.key, column.width)}
+                                    style={getColumnStyle(
+                                        column.key,
+                                        column.width
+                                    )}
                                 >
                                     <div className="flex items-center justify-center gap-2">
                                         <span>{column.header}</span>
@@ -353,25 +417,38 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
                                                         <ArrowUpDown className="h-3.5 w-3.5 text-muted-foreground group-hover:text-foreground" />
                                                     </button>
                                                 </PopoverTrigger>
-                                                <PopoverContent className="w-40 p-1" align="start">
+                                                <PopoverContent
+                                                    className="w-40 p-1"
+                                                    align="start"
+                                                >
                                                     <div className="flex flex-col gap-1">
                                                         <button
                                                             onClick={() =>
-                                                                onSort(column.key, "asc")
+                                                                onSort(
+                                                                    column.key,
+                                                                    "asc"
+                                                                )
                                                             }
                                                             className="flex items-center gap-2 px-2 py-1.5 text-xs hover:bg-accent rounded-sm w-full text-left transition-colors"
                                                         >
                                                             <ArrowUp className="h-3 w-3" />
-                                                            <span>Ascending</span>
+                                                            <span>
+                                                                Ascending
+                                                            </span>
                                                         </button>
                                                         <button
                                                             onClick={() =>
-                                                                onSort(column.key, "desc")
+                                                                onSort(
+                                                                    column.key,
+                                                                    "desc"
+                                                                )
                                                             }
                                                             className="flex items-center gap-2 px-2 py-1.5 text-xs hover:bg-accent rounded-sm w-full text-left transition-colors"
                                                         >
                                                             <ArrowDown className="h-3 w-3" />
-                                                            <span>Descending</span>
+                                                            <span>
+                                                                Descending
+                                                            </span>
                                                         </button>
                                                     </div>
                                                 </PopoverContent>
@@ -380,7 +457,9 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
                                     </div>
                                     {resizable && (
                                         <div
-                                            onMouseDown={(e) => handleResizeStart(e, column.key)}
+                                            onMouseDown={(e) =>
+                                                handleResizeStart(e, column.key)
+                                            }
                                             className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-primary/50 bg-transparent opacity-0 group-hover:opacity-100 transition-opacity z-10"
                                             title="Resize column"
                                         />
@@ -392,14 +471,21 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
                     <tbody className="divide-y divide-border">
                         {data.length > 0 ? (
                             data.map((row, rowIndex) => (
-                                <tr key={rowIndex} className="hover:bg-accent/50 transition-colors">
+                                <tr
+                                    key={rowIndex}
+                                    className="hover:bg-accent/50 transition-colors"
+                                >
                                     {visibleColumns.map((column, colIdx) => (
                                         <td
                                             key={column.key}
                                             className={`px-1 py-1 text-xs text-center border-r text-foreground/80 wrap-break-word ${colIdx !== visibleColumns.length - 1 ? "border-r" : ""}`}
-                                            style={getColumnStyle(column.key, column.width)}
+                                            style={getColumnStyle(
+                                                column.key,
+                                                column.width
+                                            )}
                                         >
-                                            {row[column.key] || row[column.key] == 0
+                                            {row[column.key] ||
+                                            row[column.key] == 0
                                                 ? row[column.key]
                                                 : "--"}
                                         </td>
@@ -424,8 +510,14 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
             {position === "bottom" ? (
                 <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between px-2 mt-2">
                     <div className="text-xs text-muted-foreground">
-                        Page <span className="font-medium text-foreground">{currentPage}</span> of{" "}
-                        <span className="font-medium text-foreground">{totalPages}</span>
+                        Page{" "}
+                        <span className="font-medium text-foreground">
+                            {currentPage}
+                        </span>{" "}
+                        of{" "}
+                        <span className="font-medium text-foreground">
+                            {totalPages}
+                        </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                         <div className="flex items-center gap-1">
@@ -463,11 +555,18 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
                                 })
                                 .map((page, index, array) => (
                                     <React.Fragment key={page}>
-                                        {index > 0 && array[index - 1] !== page - 1 && (
-                                            <span className="text-muted-foreground px-1">...</span>
-                                        )}
+                                        {index > 0 &&
+                                            array[index - 1] !== page - 1 && (
+                                                <span className="text-muted-foreground px-1">
+                                                    ...
+                                                </span>
+                                            )}
                                         <Button
-                                            variant={currentPage === page ? "default" : "outline"}
+                                            variant={
+                                                currentPage === page
+                                                    ? "default"
+                                                    : "outline"
+                                            }
                                             size="sm"
                                             className="h-8 w-8 p-0 text-xs"
                                             onClick={() => onPageChange(page)}
@@ -501,21 +600,23 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
                             </Button>
                         </div>
 
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-8 w-8 p-0 ml-2"
-                            title="Print"
-                            onClick={() => onPrintClick(Array.from(visibleColumnKeys))}
-                            disabled={isPrintLoading}
-                        >
-                            {isPrintLoading ? (
-                                <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                            ) : (
-                                <Printer className="h-4 w-4" />
-                            )}
-                            <span className="sr-only">Print</span>
-                        </Button>
+                        {(onPrintClick || onExcelClick) && (
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-8 w-8 p-0 ml-2"
+                                title="Download"
+                                onClick={handleDownloadClick}
+                                disabled={isPrintLoading || isExcelLoading}
+                            >
+                                {isPrintLoading || isExcelLoading ? (
+                                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                                ) : (
+                                    <Download className="h-4 w-4" />
+                                )}
+                                <span className="sr-only">Download</span>
+                            </Button>
+                        )}
                         <Button
                             variant="outline"
                             size="sm"
@@ -544,8 +645,25 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
                     </div>
                 </div>
             ) : (
-                <div className="flex items-center justify-end px-2 mt-2 w-full">{title}</div>
+                <div className="flex items-center justify-end px-2 mt-2 w-full">
+                    {title}
+                </div>
             )}
+
+            <DownloadDialog
+                isOpen={isDownloadDialogOpen}
+                onClose={() => setIsDownloadDialogOpen(false)}
+                onDownloadPdf={() => {
+                    setIsDownloadDialogOpen(false);
+                    onPrintClick?.(Array.from(visibleColumnKeys));
+                }}
+                onDownloadExcel={() => {
+                    setIsDownloadDialogOpen(false);
+                    onExcelClick?.(Array.from(visibleColumnKeys));
+                }}
+                isPdfLoading={isPrintLoading}
+                isExcelLoading={isExcelLoading}
+            />
         </div>
     );
 };

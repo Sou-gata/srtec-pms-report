@@ -103,13 +103,13 @@ const menuItems = [
             },
         ],
     },
-    {
-        icon: Settings,
-        label: "Configurations",
-        onClick: () => {
-            console.log("Configurations");
-        },
-    },
+    // {
+    //     icon: Settings,
+    //     label: "Configurations",
+    //     onClick: () => {
+    //         console.log("Configurations");
+    //     },
+    // },
 ];
 
 const Sidebar = ({ isExpanded, setIsExpanded, isDesktop }) => {
@@ -731,7 +731,7 @@ const Sidebar = ({ isExpanded, setIsExpanded, isDesktop }) => {
                                         info@srtec.co.in
                                     </a>
                                 </div>
-                                <div className="flex justify-between text-sm">
+                                <div className="text-sm hidden">
                                     <span className="text-muted-foreground">
                                         Developed by:
                                     </span>

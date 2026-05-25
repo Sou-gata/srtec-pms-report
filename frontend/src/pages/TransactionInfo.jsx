@@ -34,7 +34,7 @@ const TransactionInfo = () => {
     const [tableData, setTableData] = useState([]);
     const [totalPages, setTotalPages] = useState(1);
     const [totalAmount, setTotalAmount] = useState(0);
-    const [loading, setLoading] = useState({ table: false, print: false });
+    const [loading, setLoading] = useState({ table: false, print: false, excel: false });
     const [sortConfig, setSortConfig] = useState({ key: "Entry_Gate_DTM", direction: "desc" });
 
     const handleReset = () => {
@@ -50,8 +50,8 @@ const TransactionInfo = () => {
                 page: currentPage,
                 limit: rowsPerPage,
                 agencyId: user?.Agency_ID || 1,
-                entryChecked: filters.entryChecked,
-                exitChecked: filters.exitChecked,
+                entryChecked: filters.paymentType === "manual open" ? true : filters.entryChecked,
+                exitChecked: filters.paymentType === "manual open" ? false : filters.exitChecked,
                 entryFromDate: filters.entryFromDate?.toISOString(),
                 entryToDate: filters.entryToDate?.toISOString(),
                 exitFromDate: filters.exitFromDate?.toISOString(),
@@ -163,8 +163,8 @@ const TransactionInfo = () => {
             const params = {
                 ...filters,
                 agencyId: user?.Agency_ID || 1,
-                entryChecked: filters.entryChecked,
-                exitChecked: filters.exitChecked,
+                entryChecked: filters.paymentType === "manual open" ? true : filters.entryChecked,
+                exitChecked: filters.paymentType === "manual open" ? false : filters.exitChecked,
                 entryFromDate: filters.entryFromDate?.toISOString(),
                 entryToDate: filters.entryToDate?.toISOString(),
                 exitFromDate: filters.exitFromDate?.toISOString(),
@@ -181,6 +181,33 @@ const TransactionInfo = () => {
             toaster("error", "Failed to download PDF report");
         } finally {
             setLoading((prev) => ({ ...prev, print: false }));
+        }
+    };
+
+    const handleExcel = async (visibleColumns) => {
+        setLoading((prev) => ({ ...prev, excel: true }));
+        try {
+            const params = {
+                ...filters,
+                agencyId: user?.Agency_ID || 1,
+                entryChecked: filters.paymentType === "manual open" ? true : filters.entryChecked,
+                exitChecked: filters.paymentType === "manual open" ? false : filters.exitChecked,
+                entryFromDate: filters.entryFromDate?.toISOString(),
+                entryToDate: filters.entryToDate?.toISOString(),
+                exitFromDate: filters.exitFromDate?.toISOString(),
+                exitToDate: filters.exitToDate?.toISOString(),
+                sortBy: sortConfig.key,
+                sortOrder: sortConfig.direction,
+                visibleColumns: visibleColumns.join(","),
+            };
+
+            await apiService.downloadFile("/excel/info", "Transaction_Info_Report.xlsx", { params });
+            toaster("success", "Excel report downloaded successfully");
+        } catch (error) {
+            console.error("Error downloading Excel:", error);
+            toaster("error", "Failed to download Excel report");
+        } finally {
+            setLoading((prev) => ({ ...prev, excel: false }));
         }
     };
 
@@ -218,6 +245,8 @@ const TransactionInfo = () => {
                     onPageChange={handlePageChange}
                     onPrintClick={handlePrint}
                     isPrintLoading={loading.print}
+                    onExcelClick={handleExcel}
+                    isExcelLoading={loading.excel}
                     rowsPerPage={rowsPerPage}
                     onRowsPerPageChange={(val) => {
                         setRowsPerPage("TransactionInfo", val);

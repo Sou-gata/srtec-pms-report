@@ -6,8 +6,9 @@ import toaster from "../utils/toaster";
 import { formatTimestamp } from "../utils/helperFunctions";
 import { Spinner } from "../components/ui/spinner";
 import { format } from "date-fns";
-import { Printer } from "lucide-react";
+import { Download } from "lucide-react";
 import { Button } from "../components/ui/button";
+import DownloadDialog from "../components/DownloadDialog";
 
 const GateWiseCollection = () => {
     const { user } = useContext(Context);
@@ -33,7 +34,8 @@ const GateWiseCollection = () => {
     const [data, setData] = useState([]);
     const [currentPage, setCurrentPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
-    const [loading, setLoading] = useState({ table: false, print: false });
+    const [loading, setLoading] = useState({ table: false, print: false, excel: false });
+    const [isDownloadDialogOpen, setIsDownloadDialogOpen] = useState(false);
 
     const handleReset = () => {
         setFilters(initialFilters);
@@ -45,8 +47,8 @@ const GateWiseCollection = () => {
             const params = {
                 ...filters,
                 agencyId: user?.Agency_ID || 1,
-                entryChecked: filters.entryChecked,
-                exitChecked: filters.exitChecked,
+                entryChecked: filters.paymentType === "manual open" ? true : filters.entryChecked,
+                exitChecked: filters.paymentType === "manual open" ? false : filters.exitChecked,
                 entryFromDate: filters.entryFromDate?.toISOString(),
                 entryToDate: filters.entryToDate?.toISOString(),
                 exitFromDate: filters.exitFromDate?.toISOString(),
@@ -74,8 +76,8 @@ const GateWiseCollection = () => {
             const params = {
                 ...filters,
                 agencyId: user?.Agency_ID || 1,
-                entryChecked: filters.entryChecked,
-                exitChecked: filters.exitChecked,
+                entryChecked: filters.paymentType === "manual open" ? true : filters.entryChecked,
+                exitChecked: filters.paymentType === "manual open" ? false : filters.exitChecked,
                 entryFromDate: filters.entryFromDate?.toISOString(),
                 entryToDate: filters.entryToDate?.toISOString(),
                 exitFromDate: filters.exitFromDate?.toISOString(),
@@ -87,11 +89,40 @@ const GateWiseCollection = () => {
                 "GateWiseCollectionReport.pdf",
                 { params }
             );
+            toaster("success", "PDF report downloaded successfully");
         } catch (error) {
             console.error("Error generating PDF:", error);
             toaster("error", "Failed to generate PDF report");
         } finally {
             setLoading((prev) => ({ ...prev, print: false }));
+        }
+    };
+
+    const handleExcel = async () => {
+        setLoading((prev) => ({ ...prev, excel: true }));
+        try {
+            const params = {
+                ...filters,
+                agencyId: user?.Agency_ID || 1,
+                entryChecked: filters.paymentType === "manual open" ? true : filters.entryChecked,
+                exitChecked: filters.paymentType === "manual open" ? false : filters.exitChecked,
+                entryFromDate: filters.entryFromDate?.toISOString(),
+                entryToDate: filters.entryToDate?.toISOString(),
+                exitFromDate: filters.exitFromDate?.toISOString(),
+                exitToDate: filters.exitToDate?.toISOString(),
+            };
+
+            await apiService.downloadFile(
+                "/excel/gate-wise-collection",
+                "GateWiseCollectionReport.xlsx",
+                { params }
+            );
+            toaster("success", "Excel report downloaded successfully");
+        } catch (error) {
+            console.error("Error generating Excel:", error);
+            toaster("error", "Failed to generate Excel report");
+        } finally {
+            setLoading((prev) => ({ ...prev, excel: false }));
         }
     };
 
@@ -522,16 +553,16 @@ const GateWiseCollection = () => {
                             variant="outline"
                             size="sm"
                             className="h-8 w-8 p-0"
-                            title="Print"
-                            onClick={handlePrint}
-                            disabled={loading.print}
+                            title="Download"
+                            onClick={() => setIsDownloadDialogOpen(true)}
+                            disabled={loading.print || loading.excel}
                         >
-                            {loading.print ? (
+                            {loading.print || loading.excel ? (
                                 <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
                             ) : (
-                                <Printer className="h-4 w-4" />
+                                <Download className="h-4 w-4" />
                             )}
-                            <span className="sr-only">Print</span>
+                            <span className="sr-only">Download</span>
                         </Button>
                     </div>
                     <div className="flex-1 overflow-auto border rounded-lg bg-card shadow-sm">
@@ -590,6 +621,21 @@ const GateWiseCollection = () => {
                     </div>
                 </>
             )}
+
+            <DownloadDialog
+                isOpen={isDownloadDialogOpen}
+                onClose={() => setIsDownloadDialogOpen(false)}
+                onDownloadPdf={() => {
+                    setIsDownloadDialogOpen(false);
+                    handlePrint();
+                }}
+                onDownloadExcel={() => {
+                    setIsDownloadDialogOpen(false);
+                    handleExcel();
+                }}
+                isPdfLoading={loading.print}
+                isExcelLoading={loading.excel}
+            />
         </div>
     );
 };

@@ -103,7 +103,14 @@ const TransactionFilter = ({
                                         <input
                                             type="checkbox"
                                             checked={value.entryChecked}
-                                            onChange={(e) => handleInputChange("entryChecked", e.target.checked)}
+                                            onChange={(e) => {
+                                                const isChecked = e.target.checked;
+                                                onChange({
+                                                    ...value,
+                                                    entryChecked: isChecked,
+                                                    ...(isChecked && value.paymentType === "manual open" ? { paymentType: "" } : {})
+                                                });
+                                            }}
                                             className="w-4 h-4 cursor-pointer accent-primary"
                                         />
                                         <span className="text-sm font-bold text-muted-foreground uppercase tracking-wider">Entry</span>
@@ -112,7 +119,14 @@ const TransactionFilter = ({
                                         <input
                                             type="checkbox"
                                             checked={value.exitChecked}
-                                            onChange={(e) => handleInputChange("exitChecked", e.target.checked)}
+                                            onChange={(e) => {
+                                                const isChecked = e.target.checked;
+                                                onChange({
+                                                    ...value,
+                                                    exitChecked: isChecked,
+                                                    ...(isChecked && value.paymentType === "manual open" ? { paymentType: "" } : {})
+                                                });
+                                            }}
                                             className="w-4 h-4 cursor-pointer accent-primary"
                                         />
                                         <span className="text-sm font-bold text-muted-foreground uppercase tracking-wider">Exit</span>
@@ -343,7 +357,8 @@ const TransactionFilter = ({
                                                 Transaction type
                                             </label>
                                             <Select
-                                                value={value.paymentType}
+                                                value={value.paymentType === "manual open" ? "" : value.paymentType}
+                                                disabled={value.paymentType === "manual open"}
                                                 onValueChange={(val) =>
                                                     handleInputChange("paymentType", val)
                                                 }
@@ -367,18 +382,40 @@ const TransactionFilter = ({
                                                     >
                                                         Exempted
                                                     </SelectItem>
-                                                    <SelectItem
-                                                        className="rounded-sm"
-                                                        value="manual open"
-                                                    >
-                                                        Manual Open
-                                                    </SelectItem>
                                                 </SelectContent>
                                             </Select>
                                         </div>
+                                        <label className="flex items-center gap-2 cursor-pointer mt-1">
+                                            <input
+                                                type="checkbox"
+                                                checked={value.paymentType === "manual open"}
+                                                onChange={(e) => {
+                                                    const isChecked = e.target.checked;
+                                                    if (isChecked) {
+                                                        onChange({
+                                                            ...value,
+                                                            entryChecked: false,
+                                                            exitChecked: false,
+                                                            paymentType: "manual open"
+                                                        });
+                                                    } else {
+                                                        onChange({
+                                                            ...value,
+                                                            entryChecked: true,
+                                                            exitChecked: true,
+                                                            paymentType: ""
+                                                        });
+                                                    }
+                                                }}
+                                                className="w-4 h-4 cursor-pointer accent-primary"
+                                            />
+                                            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider select-none ml-1">
+                                                Manual Open
+                                            </span>
+                                        </label>
                                     </div>
                                 )}
-                                {value.entryChecked && (
+                                {(value.entryChecked || value.paymentType === "manual open") && (
                                     <div className="flex-1 flex flex-col gap-3">
                                         <div className="flex flex-col gap-1.5">
                                             <label className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground ml-1">
