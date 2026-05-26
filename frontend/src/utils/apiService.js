@@ -14,7 +14,9 @@ const apiClient = axios.create({
 function adjustISOStringToLocalAsUTC(val) {
     const d = new Date(val);
     if (!isNaN(d.getTime())) {
-        const adjusted = new Date(d.getTime() - d.getTimezoneOffset() * 60 * 1000);
+        const adjusted = new Date(
+            d.getTime() - d.getTimezoneOffset() * 60 * 1000
+        );
         return adjusted.toISOString();
     }
     return val;
@@ -34,8 +36,13 @@ function adjustDates(obj) {
     const newObj = {};
     for (const [key, val] of Object.entries(obj)) {
         if (val instanceof Date) {
-            newObj[key] = new Date(val.getTime() - val.getTimezoneOffset() * 60 * 1000);
-        } else if (typeof val === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(val)) {
+            newObj[key] = new Date(
+                val.getTime() - val.getTimezoneOffset() * 60 * 1000
+            );
+        } else if (
+            typeof val === "string" &&
+            /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(val)
+        ) {
             newObj[key] = adjustISOStringToLocalAsUTC(val);
         } else if (typeof val === "object" && val !== null) {
             newObj[key] = adjustDates(val);
@@ -157,13 +164,17 @@ class ApiService {
             let finalFilename = filename || "download.file";
 
             if (disposition && disposition.includes("filename=")) {
-                const match = disposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                const match = disposition.match(
+                    /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/
+                );
                 if (match?.[1]) {
                     finalFilename = match[1].replace(/['"]/g, "");
                 }
             }
 
-            const blob = new Blob([response.data], { type: response.headers["content-type"] });
+            const blob = new Blob([response.data], {
+                type: response.headers["content-type"],
+            });
             const url = window.URL.createObjectURL(blob);
 
             const link = document.createElement("a");
@@ -193,7 +204,9 @@ class ApiService {
             let filename = "download.pdf";
 
             if (disposition && disposition.includes("filename=")) {
-                const match = disposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                const match = disposition.match(
+                    /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/
+                );
                 if (match?.[1]) {
                     filename = match[1].replace(/['"]/g, "");
                 }
@@ -210,7 +223,9 @@ class ApiService {
                     printWindow.print();
                 };
             } else {
-                throw new Error("Popup blocked! Please allow popups for this site.");
+                throw new Error(
+                    "Popup blocked! Please allow popups for this site."
+                );
             }
 
             return filename;

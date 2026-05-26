@@ -3,7 +3,6 @@ import Login from "../pages/Login";
 import ProtectedRoute from "./ProtectedRoute";
 import Dashboard from "../pages/Dashboard";
 import Layout from "../components/Layout";
-import Reports from "../pages/Reports";
 import TransactionDetails from "../pages/TransactionDetails";
 import TransactionInfo from "../pages/TransactionInfo";
 import ExitPending from "../pages/ExitPending";
@@ -29,7 +28,6 @@ const Router = () => {
                 }
             >
                 <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/reports" element={<Reports />} />
                 <Route
                     path="/reports/transaction-details"
                     element={<TransactionDetails />}

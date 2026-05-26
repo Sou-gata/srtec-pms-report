@@ -33,7 +33,10 @@ const GateUser = () => {
     const [tableData, setTableData] = useState([]);
     const [totalPages, setTotalPages] = useState(1);
     const [loading, setLoading] = useState({ table: false, print: false });
-    const [sortConfig, setSortConfig] = useState({ key: "LogIn_DTM", direction: "desc" });
+    const [sortConfig, setSortConfig] = useState({
+        key: "LogIn_DTM",
+        direction: "desc",
+    });
 
     const handleReset = () => {
         setFilters(initialFilters);
@@ -55,7 +58,9 @@ const GateUser = () => {
                 sortOrder: sortConfig.direction,
             };
 
-            const response = await apiService.get("/reports/gate-user", { params });
+            const response = await apiService.get("/reports/gate-user", {
+                params,
+            });
             if (response?.success) {
                 setData(response.data.data);
                 setTotalPages(response.data.pagination.totalPages);
@@ -76,35 +81,17 @@ const GateUser = () => {
         { key: "SrNo", header: "SR.", isShortable: false },
         {
             key: "LogIn_DTM",
-            header: (
-                <p>
-                    LOGIN
-                    <br />
-                    DATE/TIME
-                </p>
-            ),
+            header: "LOGIN DATE/TIME",
             isShortable: true,
         },
         {
             key: "LogOut_DTM",
-            header: (
-                <p>
-                    LOGOUT
-                    <br />
-                    DATE/TIME
-                </p>
-            ),
+            header: "LOGOUT DATE/TIME",
             isShortable: true,
         },
         {
             key: "Session_Duration",
-            header: (
-                <p>
-                    SESSION
-                    <br />
-                    DURATION
-                </p>
-            ),
+            header: "SESSION DURATION",
             isShortable: false,
         },
         { key: "User_Name", header: "USER / OPERATOR", isShortable: true },
@@ -114,13 +101,7 @@ const GateUser = () => {
         { key: "Gate_SN", header: "GATE S/N", isShortable: true },
         {
             key: "Gate_App_Version",
-            header: (
-                <p>
-                    APP.
-                    <br />
-                    VERSION
-                </p>
-            ),
+            header: "APP. VERSION",
             isShortable: true,
         },
     ];
@@ -144,7 +125,7 @@ const GateUser = () => {
                 LogOut_DTM: d.LogOut_DTM ? formatTimestamp(d.LogOut_DTM) : "--",
                 Session_Duration: d.Session_Duration || "00:00:00",
                 Gate_App_Version: (
-                    <div className="w-full h-full text-center text-black font-semibold">
+                    <div className="w-full h-full text-center font-semibold">
                         {d.Gate_App_Version || "--"}
                     </div>
                 ),

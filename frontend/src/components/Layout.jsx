@@ -53,7 +53,10 @@ const Layout = () => {
             />
 
             <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-                <Header isSidebarExpanded={isExpanded} setIsSidebarExpanded={setIsExpanded} />
+                <Header
+                    isSidebarExpanded={isExpanded}
+                    setIsSidebarExpanded={setIsExpanded}
+                />
 
                 <main className="flex-1 p-4 h-[calc(100vh-64px)] overflow-y-auto bg-muted/30 dark:bg-background">
                     <motion.div
@@ -66,7 +69,7 @@ const Layout = () => {
                     </motion.div>
                 </main>
             </div>
-            <Toaster />
+            <Toaster position="top-right" />
         </div>
     );
 };

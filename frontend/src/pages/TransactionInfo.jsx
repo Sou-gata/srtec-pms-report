@@ -34,8 +34,15 @@ const TransactionInfo = () => {
     const [tableData, setTableData] = useState([]);
     const [totalPages, setTotalPages] = useState(1);
     const [totalAmount, setTotalAmount] = useState(0);
-    const [loading, setLoading] = useState({ table: false, print: false, excel: false });
-    const [sortConfig, setSortConfig] = useState({ key: "Entry_Gate_DTM", direction: "desc" });
+    const [loading, setLoading] = useState({
+        table: false,
+        print: false,
+        excel: false,
+    });
+    const [sortConfig, setSortConfig] = useState({
+        key: "Entry_Gate_DTM",
+        direction: "desc",
+    });
 
     const handleReset = () => {
         setFilters(initialFilters);
@@ -50,8 +57,14 @@ const TransactionInfo = () => {
                 page: currentPage,
                 limit: rowsPerPage,
                 agencyId: user?.Agency_ID || 1,
-                entryChecked: filters.paymentType === "manual open" ? true : filters.entryChecked,
-                exitChecked: filters.paymentType === "manual open" ? false : filters.exitChecked,
+                entryChecked:
+                    filters.paymentType === "manual open"
+                        ? true
+                        : filters.entryChecked,
+                exitChecked:
+                    filters.paymentType === "manual open"
+                        ? false
+                        : filters.exitChecked,
                 entryFromDate: filters.entryFromDate?.toISOString(),
                 entryToDate: filters.entryToDate?.toISOString(),
                 exitFromDate: filters.exitFromDate?.toISOString(),
@@ -60,7 +73,9 @@ const TransactionInfo = () => {
                 sortOrder: sortConfig.direction,
             };
 
-            const response = await apiService.get("/reports/transactions", { params });
+            const response = await apiService.get("/reports/transactions", {
+                params,
+            });
             if (response?.success) {
                 setData(response.data.data);
                 setTotalPages(response.data.pagination.totalPages);
@@ -85,41 +100,27 @@ const TransactionInfo = () => {
         { key: "Vehicle_TYPE", header: "VEHICLE TYPE", isShortable: true },
         { key: "Vehicle_No", header: "VEHICLE NO", isShortable: false },
         { key: "Mobile_No", header: "MOBILE NO", isShortable: false },
-        { key: "Transporter_Name", header: "TRANSPORTER NAME", isShortable: false },
+        {
+            key: "Transporter_Name",
+            header: "TRANSPORTER NAME",
+            isShortable: false,
+        },
         { key: "Remarks", header: "REMARKS", isShortable: false },
         {
             key: "Entry_Gate_DTM",
-            header: (
-                <p>
-                    ENTRY
-                    <br />
-                    DATE/TIME
-                </p>
-            ),
+            header: "ENTRY DATE/TIME",
             isShortable: true,
         },
         { key: "Entry_Gate_Name", header: "ENTRY GATE", isShortable: false },
         {
             key: "Exit_Gate_DTM",
-            header: (
-                <p>
-                    EXIT
-                    <br />
-                    DATE/TIME
-                </p>
-            ),
+            header: "EXIT DATE/TIME",
             isShortable: true,
         },
         { key: "Exit_Gate_Name", header: "EXIT GATE", isShortable: false },
         {
             key: "Total_Amount",
-            header: (
-                <p>
-                    TOTAL
-                    <br />
-                    AMOUNT
-                </p>
-            ),
+            header: "TOTAL AMOUNT",
             isShortable: true,
         },
     ];
@@ -141,7 +142,9 @@ const TransactionInfo = () => {
                 SrNo: rowsPerPage * (currentPage - 1) + (i + 1),
                 Entry_Gate_DTM: formatTimestamp(d.Entry_Gate_DTM),
                 Exit_Gate_DTM: formatTimestamp(d.Exit_Gate_DTM),
-                Transaction_Type: d.Transaction_Type ? d.Transaction_Type.toUpperCase() : "--",
+                Transaction_Type: d.Transaction_Type
+                    ? d.Transaction_Type.toUpperCase()
+                    : "--",
                 Remarks: d.Remarks || d.Remark || "", // Use Remarks or Remark
             };
         });
@@ -163,8 +166,14 @@ const TransactionInfo = () => {
             const params = {
                 ...filters,
                 agencyId: user?.Agency_ID || 1,
-                entryChecked: filters.paymentType === "manual open" ? true : filters.entryChecked,
-                exitChecked: filters.paymentType === "manual open" ? false : filters.exitChecked,
+                entryChecked:
+                    filters.paymentType === "manual open"
+                        ? true
+                        : filters.entryChecked,
+                exitChecked:
+                    filters.paymentType === "manual open"
+                        ? false
+                        : filters.exitChecked,
                 entryFromDate: filters.entryFromDate?.toISOString(),
                 entryToDate: filters.entryToDate?.toISOString(),
                 exitFromDate: filters.exitFromDate?.toISOString(),
@@ -174,7 +183,11 @@ const TransactionInfo = () => {
                 visibleColumns: visibleColumns.join(","),
             };
 
-            await apiService.downloadFile("/pdf/info", "Transaction_Info_Report.pdf", { params });
+            await apiService.downloadFile(
+                "/pdf/info",
+                "Transaction_Info_Report.pdf",
+                { params }
+            );
             toaster("success", "PDF report downloaded successfully");
         } catch (error) {
             console.error("Error downloading PDF:", error);
@@ -190,8 +203,14 @@ const TransactionInfo = () => {
             const params = {
                 ...filters,
                 agencyId: user?.Agency_ID || 1,
-                entryChecked: filters.paymentType === "manual open" ? true : filters.entryChecked,
-                exitChecked: filters.paymentType === "manual open" ? false : filters.exitChecked,
+                entryChecked:
+                    filters.paymentType === "manual open"
+                        ? true
+                        : filters.entryChecked,
+                exitChecked:
+                    filters.paymentType === "manual open"
+                        ? false
+                        : filters.exitChecked,
                 entryFromDate: filters.entryFromDate?.toISOString(),
                 entryToDate: filters.entryToDate?.toISOString(),
                 exitFromDate: filters.exitFromDate?.toISOString(),
@@ -201,7 +220,11 @@ const TransactionInfo = () => {
                 visibleColumns: visibleColumns.join(","),
             };
 
-            await apiService.downloadFile("/excel/info", "Transaction_Info_Report.xlsx", { params });
+            await apiService.downloadFile(
+                "/excel/info",
+                "Transaction_Info_Report.xlsx",
+                { params }
+            );
             toaster("success", "Excel report downloaded successfully");
         } catch (error) {
             console.error("Error downloading Excel:", error);

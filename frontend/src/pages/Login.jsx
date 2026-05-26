@@ -9,6 +9,8 @@ import {
     Sun,
     Moon,
     Calendar,
+    Eye,
+    EyeOff,
 } from "lucide-react";
 import { FaRegCopy } from "react-icons/fa";
 import {
@@ -35,6 +37,7 @@ const REDIRECT_DELAY_MS = 3000;
 const Login = () => {
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
+    const [showPassword, setShowPassword] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isExpDialogOpen, setIsExpDialogOpen] = useState(false);
     const [expiryDays, setExpiryDays] = useState(null);
@@ -89,10 +92,12 @@ const Login = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        setIsSubmitting(true);
-
-        if (!username || !password) {
-            toast("error", "Please fill all the fields");
+        if (!username) {
+            toast("error", "Please fill the Username");
+            return;
+        }
+        if (!password) {
+            toast("error", "Please fill the Password");
             return;
         }
         // if (!machineID.uuid) {
@@ -100,6 +105,7 @@ const Login = () => {
         //     return;
         // }
         try {
+            setIsSubmitting(true);
             const res = await apiService.post("/users/login", {
                 username,
                 password,
@@ -177,7 +183,7 @@ const Login = () => {
                 <div className="bg-card/40 backdrop-blur-2xl border border-white/20 shadow-[0_32px_64px_-15px_rgba(0,0,0,0.2)] rounded-[2.5rem] p-8 md:p-12 relative overflow-hidden group">
                     {/* Inner Glass Glow */}
                     <div className="absolute inset-0 bg-linear-to-br from-white/10 to-transparent opacity-50 pointer-events-none"></div>
-                    <div className="text-center mb-12 relative z-10">
+                    <div className="text-center mb-10 relative z-10">
                         <motion.div
                             initial={{ scale: 0.5, opacity: 0, rotate: -20 }}
                             animate={{ scale: 1, opacity: 1, rotate: 0 }}
@@ -186,14 +192,14 @@ const Login = () => {
                                 type: "spring",
                                 stiffness: 200,
                             }}
-                            className="w-36 p-2 flex items-center justify-center mx-auto mb-6 rotate-0 group-hover:rotate-3 transition-transform duration-500"
+                            className="w-36 p-2 flex items-center justify-center mx-auto mb-6 scale-100 group-hover:scale-105 transition-transform duration-500"
                         >
                             <img src={logo} alt="Logo" />
                         </motion.div>
-                        <h1 className="text-4xl font-black tracking-tight mb-3 bg-clip-text text-transparent bg-linear-to-r from-primary to-indigo-600">
+                        {/* <h1 className="text-4xl font-black tracking-tight mb-3 bg-clip-text text-transparent bg-linear-to-r from-primary to-indigo-600">
                             SRTEC PMS
-                        </h1>
-                        <p className="text-muted-foreground font-medium">
+                        </h1> */}
+                        <p className="text-muted-foreground font-bold">
                             Parking Management System
                         </p>
                     </div>
@@ -214,7 +220,6 @@ const Login = () => {
                                 <input
                                     id="username"
                                     type="text"
-                                    required
                                     value={username}
                                     onChange={(e) =>
                                         setUsername(e.target.value)
@@ -242,15 +247,32 @@ const Login = () => {
                                 />
                                 <input
                                     id="password"
-                                    type="password"
-                                    required
+                                    type={showPassword ? "text" : "password"}
                                     value={password}
                                     onChange={(e) =>
                                         setPassword(e.target.value)
                                     }
                                     placeholder="••••••••"
-                                    className="w-full pl-10 pr-4 py-3 bg-secondary/30 border border-border rounded-xl outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 transition-all"
+                                    className="w-full pl-10 pr-10 py-3 bg-secondary/30 border border-border rounded-xl outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 transition-all"
                                 />
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setShowPassword(!showPassword)
+                                    }
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground focus:outline-none transition-colors cursor-pointer"
+                                    aria-label={
+                                        showPassword
+                                            ? "Hide password"
+                                            : "Show password"
+                                    }
+                                >
+                                    {showPassword ? (
+                                        <EyeOff size={18} />
+                                    ) : (
+                                        <Eye size={18} />
+                                    )}
+                                </button>
                             </div>
                         </div>
 
@@ -297,7 +319,7 @@ const Login = () => {
                 </button>
 
                 <Dialog>
-                    <DialogTrigger asChild>
+                    <DialogTrigger asChild className="hidden">
                         <button className="p-3 rounded-full bg-card/40 backdrop-blur-md border border-white/20 shadow-lg hover:bg-card/60 transition-all text-muted-foreground hover:text-primary group">
                             <Info
                                 size={24}
@@ -385,6 +407,7 @@ const Login = () => {
             <Dialog open={isExpDialogOpen} onOpenChange={setIsExpDialogOpen}>
                 <DialogContent
                     showCloseButton={false}
+                    onPointerDownOutside={(e) => e.preventDefault()}
                     className="w-full max-w-[calc(100%-2rem)] sm:max-w-100 border border-white/20 bg-card/75 backdrop-blur-2xl rounded-[2.5rem] p-8 text-center"
                 >
                     <DialogHeader className="items-center flex flex-col">

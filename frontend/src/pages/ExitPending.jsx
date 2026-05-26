@@ -33,7 +33,6 @@ const VehicleInfo = () => {
     const [data, setData] = useState([]);
     const [tableData, setTableData] = useState([]);
     const [totalPages, setTotalPages] = useState(1);
-    const [totalAmount, setTotalAmount] = useState(0);
     const [loading, setLoading] = useState({
         table: false,
         print: false,
@@ -79,7 +78,6 @@ const VehicleInfo = () => {
             if (response?.success) {
                 setData(response.data.data);
                 setTotalPages(response.data.pagination.totalPages);
-                setTotalAmount(response.data.totalAmount || 0);
             }
         } catch (error) {
             console.error("Error fetching transactions:", error);
@@ -108,37 +106,19 @@ const VehicleInfo = () => {
         { key: "Remarks", header: "REMARK", isShortable: false },
         {
             key: "Entry_Gate_DTM",
-            header: (
-                <p>
-                    ENTRY
-                    <br />
-                    DATE / TIME
-                </p>
-            ),
+            header: "ENTRY DATE / TIME",
             isShortable: true,
         },
         { key: "Entry_Gate_Name", header: "ENTRY GATE", isShortable: false },
         {
             key: "Exit_Gate_DTM",
-            header: (
-                <p>
-                    EXIT
-                    <br />
-                    DATE / TIME
-                </p>
-            ),
+            header: "EXIT DATE / TIME",
             isShortable: true,
         },
         { key: "Exit_Gate_Name", header: "EXIT GATE", isShortable: false },
         {
             key: "Total_Amount",
-            header: (
-                <p>
-                    TOTAL
-                    <br />
-                    AMOUNT
-                </p>
-            ),
+            header: "TOTAL AMOUNT",
             isShortable: true,
         },
     ];
