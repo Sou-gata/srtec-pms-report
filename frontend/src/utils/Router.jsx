@@ -6,14 +6,13 @@ import Layout from "../components/Layout";
 import Reports from "../pages/Reports";
 import TransactionDetails from "../pages/TransactionDetails";
 import TransactionInfo from "../pages/TransactionInfo";
-import VehicleInfo from "../pages/VehicleInfo";
+import ExitPending from "../pages/ExitPending";
 import GateWiseCollection from "../pages/GateWiseCollection";
 import ComputerStatus from "../pages/ComputerStatus";
 import GateStatus from "../pages/GateStatus";
 import GateUser from "../pages/GateUser";
 import ComputerUser from "../pages/ComputerUser";
 import GateWiseSummary from "../pages/GateWiseSummary";
-
 
 import NotFound from "../pages/NotFound";
 
@@ -31,15 +30,33 @@ const Router = () => {
             >
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/reports" element={<Reports />} />
-                <Route path="/reports/transaction-details" element={<TransactionDetails />} />
-                <Route path="/reports/transaction-info" element={<TransactionInfo />} />
-                <Route path="/reports/vehicle-info" element={<VehicleInfo />} />
-                <Route path="/reports/gate-collection-details" element={<GateWiseCollection />} />
-                <Route path="/reports/gate-collection-summary" element={<GateWiseSummary />} />
+                <Route
+                    path="/reports/transaction-details"
+                    element={<TransactionDetails />}
+                />
+                <Route
+                    path="/reports/transaction-info"
+                    element={<TransactionInfo />}
+                />
+                <Route path="/reports/exit-pending" element={<ExitPending />} />
+                <Route
+                    path="/reports/gate-collection-details"
+                    element={<GateWiseCollection />}
+                />
+                <Route
+                    path="/reports/gate-collection-summary"
+                    element={<GateWiseSummary />}
+                />
 
                 <Route path="/reports/gate-user" element={<GateUser />} />
-                <Route path="/reports/computer-user" element={<ComputerUser />} />
-                <Route path="/reports/computer-status" element={<ComputerStatus />} />
+                <Route
+                    path="/reports/computer-user"
+                    element={<ComputerUser />}
+                />
+                <Route
+                    path="/reports/computer-status"
+                    element={<ComputerStatus />}
+                />
                 <Route path="/reports/gate-status" element={<GateStatus />} />
             </Route>
 

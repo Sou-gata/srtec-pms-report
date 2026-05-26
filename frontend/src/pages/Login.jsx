@@ -1,14 +1,14 @@
-import { useState, useContext, useEffect } from "react";
+import { useState, useContext, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import {
     User,
     Lock,
     ArrowRight,
     Loader2,
-    ShieldCheck,
     Info,
     Sun,
     Moon,
+    Calendar,
 } from "lucide-react";
 import { FaRegCopy } from "react-icons/fa";
 import {
@@ -22,14 +22,23 @@ import {
 import { useNavigate } from "react-router";
 import { Context } from "../utils/Context";
 import toast from "../utils/toaster";
-import apiService, { ApiService } from "../utils/apiService";
-import { bufferToBase64Image } from "../utils/helperFunctions";
+import apiService from "../utils/apiService";
+import {
+    bufferToBase64Image,
+    getDateDifferenceInDays,
+} from "../utils/helperFunctions";
 import { Toaster } from "react-hot-toast";
+import logo from "../assets/logo_2.png";
+
+const REDIRECT_DELAY_MS = 3000;
 
 const Login = () => {
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isExpDialogOpen, setIsExpDialogOpen] = useState(false);
+    const [expiryDays, setExpiryDays] = useState(null);
+    const justLoggedIn = useRef(false);
     const navigate = useNavigate();
     const {
         user,
@@ -46,10 +55,23 @@ const Login = () => {
     } = useContext(Context);
 
     useEffect(() => {
-        if (!loading && user) {
+        if (!loading && user && !justLoggedIn.current) {
             navigate("/dashboard", { replace: true });
         }
     }, [user, loading, navigate]);
+
+    useEffect(() => {
+        let timer;
+        if (isExpDialogOpen) {
+            timer = setTimeout(() => {
+                setIsExpDialogOpen(false);
+                navigate("/dashboard", { replace: true });
+            }, REDIRECT_DELAY_MS);
+        }
+        return () => {
+            if (timer) clearTimeout(timer);
+        };
+    }, [isExpDialogOpen, navigate]);
 
     useEffect(() => {
         if (!machineID.uuid) {
@@ -99,6 +121,7 @@ const Login = () => {
                 setAgency(data.agency);
 
                 const token = data.token;
+                const agency = data.agency;
                 delete data.token;
                 delete data.gates;
                 delete data.users;
@@ -107,8 +130,9 @@ const Login = () => {
 
                 localStorage.setItem("user", JSON.stringify(data));
                 localStorage.setItem("token", token);
-                navigate("/dashboard", { replace: true });
+                justLoggedIn.current = true;
                 setUser(data);
+                showExpDialog(agency);
             } else {
                 toast("error", res.message);
             }
@@ -122,6 +146,19 @@ const Login = () => {
             setIsSubmitting(false);
         }
     };
+
+    function showExpDialog(agency) {
+        if (!agency || !agency.License_Validity) {
+            navigate("/dashboard", { replace: true });
+            return;
+        }
+        const days = getDateDifferenceInDays(
+            agency.License_Validity,
+            new Date()
+        );
+        setExpiryDays(days);
+        setIsExpDialogOpen(true);
+    }
 
     return (
         <div className="min-h-screen w-full flex items-center justify-center bg-background relative overflow-hidden">
@@ -149,12 +186,9 @@ const Login = () => {
                                 type: "spring",
                                 stiffness: 200,
                             }}
-                            className="w-20 h-20 bg-linear-to-br from-primary to-indigo-600 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-2xl shadow-primary/30 rotate-3 group-hover:rotate-0 transition-transform duration-500"
+                            className="w-36 p-2 flex items-center justify-center mx-auto mb-6 rotate-0 group-hover:rotate-3 transition-transform duration-500"
                         >
-                            <ShieldCheck
-                                className="text-primary-foreground"
-                                size={40}
-                            />
+                            <img src={logo} alt="Logo" />
                         </motion.div>
                         <h1 className="text-4xl font-black tracking-tight mb-3 bg-clip-text text-transparent bg-linear-to-r from-primary to-indigo-600">
                             SRTEC PMS
@@ -273,7 +307,7 @@ const Login = () => {
                     </DialogTrigger>
                     <DialogContent
                         unbounded={true}
-                        className="w-full max-w-[calc(100%-2rem)] sm:max-w-[500px]"
+                        className="w-full max-w-[calc(100%-2rem)] sm:max-w-125"
                     >
                         <DialogHeader>
                             <DialogTitle className="text-2xl font-black bg-clip-text text-transparent bg-linear-to-r from-primary to-indigo-600">
@@ -343,24 +377,69 @@ const Login = () => {
                                     </div>
                                 </div>
                             )}
-
-                            <div className="pt-4 border-t border-border/50">
-                                <p className="text-xs text-center text-muted-foreground">
-                                    Developed by{" "}
-                                    <a
-                                        href="https://www.gbtsolutions.in/"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="text-primary"
-                                    >
-                                        GBT Tech Solutions
-                                    </a>
-                                </p>
-                            </div>
                         </div>
                     </DialogContent>
                 </Dialog>
             </div>
+
+            <Dialog open={isExpDialogOpen} onOpenChange={setIsExpDialogOpen}>
+                <DialogContent
+                    showCloseButton={false}
+                    className="w-full max-w-[calc(100%-2rem)] sm:max-w-100 border border-white/20 bg-card/75 backdrop-blur-2xl rounded-[2.5rem] p-8 text-center"
+                >
+                    <DialogHeader className="items-center flex flex-col">
+                        <motion.div
+                            initial={{ scale: 0.5, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            transition={{
+                                type: "spring",
+                                stiffness: 200,
+                                damping: 15,
+                            }}
+                            className="w-16 h-16 bg-linear-to-br from-primary/20 to-indigo-600/20 rounded-2xl flex items-center justify-center mb-4 shadow-inner border border-primary/20"
+                        >
+                            <Calendar
+                                className="text-primary animate-pulse"
+                                size={32}
+                            />
+                        </motion.div>
+                        <DialogTitle className="text-2xl font-bold bg-clip-text text-transparent bg-linear-to-r from-primary to-indigo-600">
+                            Software Validity
+                        </DialogTitle>
+                        <DialogDescription className="sr-only">
+                            Remaining time for software expiry.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4 my-2">
+                        <p className="text-muted-foreground font-medium text-sm">
+                            Your software license is valid for another
+                        </p>
+                        <div className="py-2 px-6 rounded-xl bg-primary/10 border border-primary/10 inline-block">
+                            <span className="text-3xl font-black text-primary">
+                                {expiryDays}
+                            </span>
+                            <span className="text-sm font-bold text-muted-foreground ml-1.5">
+                                {expiryDays === 1 ? "day" : "days"}
+                            </span>
+                        </div>
+                        <p className="text-xs text-muted-foreground opacity-75">
+                            Redirecting to dashboard...
+                        </p>
+                    </div>
+                    {/* Expiry Countdown Loader Bar */}
+                    <div className="w-full h-1 bg-secondary rounded-full overflow-hidden mt-4">
+                        <motion.div
+                            initial={{ width: "100%" }}
+                            animate={{ width: "0%" }}
+                            transition={{
+                                duration: REDIRECT_DELAY_MS / 1000,
+                                ease: "linear",
+                            }}
+                            className="h-full bg-linear-to-r from-primary to-indigo-600"
+                        />
+                    </div>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 };

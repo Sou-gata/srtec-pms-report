@@ -25,7 +25,7 @@ const getUserDetails = async (data: any) => {
         .request()
         .input("Agency_ID", data.Agency_ID)
         .query(
-            `SELECT Agency_Name, Agency_ID, Agency_Phone_No, Agency_Website, Working_Mode FROM Master_Agency WHERE Agency_ID = @Agency_ID AND IsActive = 1`
+            `SELECT Agency_Name, Agency_ID, Agency_Phone_No, Agency_Website, Working_Mode, License_Validity FROM Master_Agency WHERE Agency_ID = @Agency_ID AND IsActive = 1`
         );
     const vehicles = await pool
         .request()
@@ -88,10 +88,24 @@ const loginUser = asyncHandler(async (req: Request, res: Response) => {
     let data = result.recordset[0];
 
     data = await getUserDetails(data);
+
     if (!data.agency) {
         return new ApiErrorResponse(401, {}, "Agency is inactive").send(res);
     }
-
+    if (data.agency?.License_Validity) {
+        const expDate: string = new Date(data.agency?.License_Validity)
+            .toISOString()
+            .split("T")[0]!;
+        data.agency.License_Validity = expDate;
+        const today = new Date();
+        today.setDate(today.getDate() + 1);
+        today.setHours(0, 0, 0, 0);
+        if (new Date(expDate) < today) {
+            return new ApiErrorResponse(401, {}, "License has expired").send(
+                res
+            );
+        }
+    }
     const token = jwt.sign(
         { User_ID: data.User_ID, User_LoginID: data.User_LoginID },
         process.env.JWT_SECRET || "fallback_secret",

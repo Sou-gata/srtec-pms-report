@@ -24,6 +24,8 @@ const TransactionFilter = ({
     showTicketNo = true,
     showPaymentType = true,
     showTransactionTypeCheckboxes = true,
+    showEntryCheckbox = true,
+    showExitCheckbox = true,
 }) => {
     const { users, vehicles, gates, computers } = useContext(Context);
     const [isOpen, setIsOpen] = useState(true);
@@ -99,38 +101,42 @@ const TransactionFilter = ({
                         <div className="p-2 flex flex-col items-center">
                             {showTransactionTypeCheckboxes && (
                                 <div className="flex w-full mb-4 justify-center gap-6">
-                                    <label className="flex items-center gap-2 cursor-pointer">
-                                        <input
-                                            type="checkbox"
-                                            checked={value.entryChecked}
-                                            onChange={(e) => {
-                                                const isChecked = e.target.checked;
-                                                onChange({
-                                                    ...value,
-                                                    entryChecked: isChecked,
-                                                    ...(isChecked && value.paymentType === "manual open" ? { paymentType: "" } : {})
-                                                });
-                                            }}
-                                            className="w-4 h-4 cursor-pointer accent-primary"
-                                        />
-                                        <span className="text-sm font-bold text-muted-foreground uppercase tracking-wider">Entry</span>
-                                    </label>
-                                    <label className="flex items-center gap-2 cursor-pointer">
-                                        <input
-                                            type="checkbox"
-                                            checked={value.exitChecked}
-                                            onChange={(e) => {
-                                                const isChecked = e.target.checked;
-                                                onChange({
-                                                    ...value,
-                                                    exitChecked: isChecked,
-                                                    ...(isChecked && value.paymentType === "manual open" ? { paymentType: "" } : {})
-                                                });
-                                            }}
-                                            className="w-4 h-4 cursor-pointer accent-primary"
-                                        />
-                                        <span className="text-sm font-bold text-muted-foreground uppercase tracking-wider">Exit</span>
-                                    </label>
+                                    {showEntryCheckbox && (
+                                        <label className="flex items-center gap-2 cursor-pointer">
+                                            <input
+                                                type="checkbox"
+                                                checked={value.entryChecked}
+                                                onChange={(e) => {
+                                                    const isChecked = e.target.checked;
+                                                    onChange({
+                                                        ...value,
+                                                        entryChecked: isChecked,
+                                                        ...(isChecked && value.paymentType === "manual open" ? { paymentType: "" } : {})
+                                                    });
+                                                }}
+                                                className="w-4 h-4 cursor-pointer accent-primary"
+                                            />
+                                            <span className="text-sm font-bold text-muted-foreground uppercase tracking-wider">Entry</span>
+                                        </label>
+                                    )}
+                                    {showExitCheckbox && (
+                                        <label className="flex items-center gap-2 cursor-pointer">
+                                            <input
+                                                type="checkbox"
+                                                checked={value.exitChecked}
+                                                onChange={(e) => {
+                                                    const isChecked = e.target.checked;
+                                                    onChange({
+                                                        ...value,
+                                                        exitChecked: isChecked,
+                                                        ...(isChecked && value.paymentType === "manual open" ? { paymentType: "" } : {})
+                                                    });
+                                                }}
+                                                className="w-4 h-4 cursor-pointer accent-primary"
+                                            />
+                                            <span className="text-sm font-bold text-muted-foreground uppercase tracking-wider">Exit</span>
+                                        </label>
+                                    )}
                                 </div>
                             )}
                             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4 w-full mb-3 px-2">
@@ -531,7 +537,7 @@ const TransactionFilter = ({
                                     </div>
                                 )}
 
-                                {value.exitChecked && (
+                                {showExitCheckbox && value.exitChecked && (
                                     <div className="flex-1 flex flex-col gap-3">
                                         <div className="flex flex-col gap-1.5">
                                             <label className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground ml-1">

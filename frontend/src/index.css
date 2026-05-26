@@ -112,7 +112,7 @@
 }
 
 .dark {
-    --background: oklch(0.20 0 0);
+    --background: oklch(0.2 0 0);
     --foreground: oklch(0.98 0 0);
     --card: oklch(0.24 0 0);
     --card-foreground: oklch(0.98 0 0);
@@ -141,7 +141,6 @@
 }
 
 @layer base {
-
     html,
     body {
         height: 100%;
@@ -151,7 +150,8 @@
     * {
         @apply border-border outline-ring/50;
         scrollbar-width: thin;
-        scrollbar-color: color-mix(in oklch, var(--foreground) 15%, transparent) transparent;
+        scrollbar-color: color-mix(in oklch, var(--foreground) 15%, transparent)
+            transparent;
     }
 
     body {
@@ -173,7 +173,11 @@
     }
 
     ::-webkit-scrollbar-thumb {
-        background-color: color-mix(in oklch, var(--foreground) 15%, transparent);
+        background-color: color-mix(
+            in oklch,
+            var(--foreground) 15%,
+            transparent
+        );
         border-radius: 9999px;
         border: 2px solid transparent;
         background-clip: padding-box;
@@ -181,7 +185,11 @@
     }
 
     ::-webkit-scrollbar-thumb:hover {
-        background-color: color-mix(in oklch, var(--foreground) 30%, transparent);
+        background-color: color-mix(
+            in oklch,
+            var(--foreground) 30%,
+            transparent
+        );
         border: 2px solid transparent;
         background-clip: padding-box;
     }

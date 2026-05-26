@@ -3,7 +3,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
     LayoutDashboard,
     FileText,
-    Settings,
     ChevronLeft,
     ChevronRight,
     ChevronDown,
@@ -22,7 +21,7 @@ import { useLocation, useNavigate } from "react-router";
 import { useContext } from "react";
 import { Context } from "../utils/Context";
 import apiService from "../utils/apiService";
-import logo from "../assets/logo.png";
+import logo from "../assets/logo_2.png";
 import {
     Dialog,
     DialogTrigger,
@@ -31,6 +30,7 @@ import {
     DialogTitle,
     DialogDescription,
 } from "./ui/dialog";
+import { getDateDifferenceInDays } from "../utils/helperFunctions";
 
 const menuItems = [
     { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard" },
@@ -53,8 +53,8 @@ const menuItems = [
                         icon: Info,
                     },
                     {
-                        label: "Vehicle Info",
-                        path: "/reports/vehicle-info",
+                        label: "Exit pending",
+                        path: "/reports/exit-pending",
                         icon: Car,
                     },
                     {
@@ -115,7 +115,10 @@ const menuItems = [
 const Sidebar = ({ isExpanded, setIsExpanded, isDesktop }) => {
     const location = useLocation();
     const navigate = useNavigate();
-    const { setUser } = useContext(Context);
+    const { setUser, agency } = useContext(Context);
+    const expiryDays = agency?.License_Validity
+        ? getDateDifferenceInDays(agency.License_Validity, new Date())
+        : null;
     const [openSubmenu, setOpenSubmenu] = useState(null);
     const [openSubGroup, setOpenSubGroup] = useState(null);
     const [hoveredItem, setHoveredItem] = useState(null);
@@ -718,6 +721,16 @@ const Sidebar = ({ isExpanded, setIsExpanded, isDesktop }) => {
                                     </span>
                                     <span className="font-semibold text-foreground">
                                         v1.0.0
+                                    </span>
+                                </div>
+                                <div className="flex justify-between text-sm">
+                                    <span className="text-muted-foreground">
+                                        License Expiry:
+                                    </span>
+                                    <span className="font-semibold text-foreground">
+                                        {expiryDays !== null
+                                            ? `${expiryDays} ${expiryDays === 1 ? "day" : "days"} remaining`
+                                            : "N/A"}
                                     </span>
                                 </div>
                                 <div className="flex justify-between text-sm">

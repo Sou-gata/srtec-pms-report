@@ -21,7 +21,7 @@ const VehicleInfo = () => {
         ticketNo: "",
         paymentType: "",
         entryChecked: true,
-        exitChecked: true,
+        exitChecked: false,
         entryFromDate: today,
         entryToDate: new Date(),
         exitFromDate: today,
@@ -34,8 +34,15 @@ const VehicleInfo = () => {
     const [tableData, setTableData] = useState([]);
     const [totalPages, setTotalPages] = useState(1);
     const [totalAmount, setTotalAmount] = useState(0);
-    const [loading, setLoading] = useState({ table: false, print: false, excel: false });
-    const [sortConfig, setSortConfig] = useState({ key: "Entry_Gate_DTM", direction: "desc" });
+    const [loading, setLoading] = useState({
+        table: false,
+        print: false,
+        excel: false,
+    });
+    const [sortConfig, setSortConfig] = useState({
+        key: "Entry_Gate_DTM",
+        direction: "desc",
+    });
 
     const handleReset = () => {
         setFilters(initialFilters);
@@ -50,8 +57,14 @@ const VehicleInfo = () => {
                 page: currentPage,
                 limit: rowsPerPage,
                 agencyId: user?.Agency_ID || 1,
-                entryChecked: filters.paymentType === "manual open" ? true : filters.entryChecked,
-                exitChecked: filters.paymentType === "manual open" ? false : filters.exitChecked,
+                entryChecked:
+                    filters.paymentType === "manual open"
+                        ? true
+                        : filters.entryChecked,
+                exitChecked:
+                    filters.paymentType === "manual open"
+                        ? false
+                        : filters.exitChecked,
                 entryFromDate: filters.entryFromDate?.toISOString(),
                 entryToDate: filters.entryToDate?.toISOString(),
                 exitFromDate: filters.exitFromDate?.toISOString(),
@@ -60,7 +73,9 @@ const VehicleInfo = () => {
                 sortOrder: sortConfig.direction,
             };
 
-            const response = await apiService.get("/reports/transactions", { params });
+            const response = await apiService.get("/reports/vehicle-info", {
+                params,
+            });
             if (response?.success) {
                 setData(response.data.data);
                 setTotalPages(response.data.pagination.totalPages);
@@ -85,7 +100,11 @@ const VehicleInfo = () => {
         { key: "Vehicle_TYPE", header: "VEHICLE TYPE", isShortable: true },
         { key: "Vehicle_No", header: "VEHICLE NO.", isShortable: false },
         { key: "Mobile_No", header: "MOBILE NO.", isShortable: false },
-        { key: "Transporter_Name", header: "TRANSPORTER NAME", isShortable: false },
+        {
+            key: "Transporter_Name",
+            header: "TRANSPORTER NAME",
+            isShortable: false,
+        },
         { key: "Remarks", header: "REMARK", isShortable: false },
         {
             key: "Entry_Gate_DTM",
@@ -140,8 +159,12 @@ const VehicleInfo = () => {
                 ...d,
                 SrNo: rowsPerPage * (currentPage - 1) + (i + 1),
                 Entry_Gate_DTM: formatTimestamp(d.Entry_Gate_DTM),
-                Exit_Gate_DTM: d.Exit_Gate_DTM ? formatTimestamp(d.Exit_Gate_DTM) : "--",
-                Transaction_Type: d.Transaction_Type ? d.Transaction_Type.toUpperCase() : "--",
+                Exit_Gate_DTM: d.Exit_Gate_DTM
+                    ? formatTimestamp(d.Exit_Gate_DTM)
+                    : "--",
+                Transaction_Type: d.Transaction_Type
+                    ? d.Transaction_Type.toUpperCase()
+                    : "--",
                 Remarks: d.Remarks || d.Remark || "",
             };
         });
@@ -163,8 +186,14 @@ const VehicleInfo = () => {
             const params = {
                 ...filters,
                 agencyId: user?.Agency_ID || 1,
-                entryChecked: filters.paymentType === "manual open" ? true : filters.entryChecked,
-                exitChecked: filters.paymentType === "manual open" ? false : filters.exitChecked,
+                entryChecked:
+                    filters.paymentType === "manual open"
+                        ? true
+                        : filters.entryChecked,
+                exitChecked:
+                    filters.paymentType === "manual open"
+                        ? false
+                        : filters.exitChecked,
                 entryFromDate: filters.entryFromDate?.toISOString(),
                 entryToDate: filters.entryToDate?.toISOString(),
                 exitFromDate: filters.exitFromDate?.toISOString(),
@@ -174,9 +203,13 @@ const VehicleInfo = () => {
                 visibleColumns: visibleColumns.join(","),
             };
 
-            await apiService.downloadFile("/pdf/vehicle-info", "Vehicle_Info_Report.pdf", {
-                params,
-            });
+            await apiService.downloadFile(
+                "/pdf/vehicle-info",
+                "Vehicle_Info_Report.pdf",
+                {
+                    params,
+                }
+            );
             toaster("success", "PDF report downloaded successfully");
         } catch (error) {
             console.error("Error downloading PDF:", error);
@@ -192,8 +225,14 @@ const VehicleInfo = () => {
             const params = {
                 ...filters,
                 agencyId: user?.Agency_ID || 1,
-                entryChecked: filters.paymentType === "manual open" ? true : filters.entryChecked,
-                exitChecked: filters.paymentType === "manual open" ? false : filters.exitChecked,
+                entryChecked:
+                    filters.paymentType === "manual open"
+                        ? true
+                        : filters.entryChecked,
+                exitChecked:
+                    filters.paymentType === "manual open"
+                        ? false
+                        : filters.exitChecked,
                 entryFromDate: filters.entryFromDate?.toISOString(),
                 entryToDate: filters.entryToDate?.toISOString(),
                 exitFromDate: filters.exitFromDate?.toISOString(),
@@ -203,7 +242,11 @@ const VehicleInfo = () => {
                 visibleColumns: visibleColumns.join(","),
             };
 
-            await apiService.downloadFile("/excel/vehicle-info", "Vehicle_Info_Report.xlsx", { params });
+            await apiService.downloadFile(
+                "/excel/vehicle-info",
+                "Vehicle_Info_Report.xlsx",
+                { params }
+            );
             toaster("success", "Excel report downloaded successfully");
         } catch (error) {
             console.error("Error downloading Excel:", error);
@@ -220,6 +263,9 @@ const VehicleInfo = () => {
                 onChange={handleFilterChange}
                 onClickFilter={handleApplyFilter}
                 onReset={handleReset}
+                showExitGate={false}
+                showPaymentType={false}
+                showExitCheckbox={false}
             />
 
             <div className="flex items-center w-full h-full justify-center gap-4 mt-4 mb-1 ms-2">
@@ -228,15 +274,6 @@ const VehicleInfo = () => {
 
             {!loading.table && (
                 <PaginationTable
-                    title={
-                        <p className="text-end">
-                            Total Amount: ₹
-                            {totalAmount.toLocaleString(undefined, {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                            })}
-                        </p>
-                    }
                     position="top"
                     columns={columns}
                     data={tableData}

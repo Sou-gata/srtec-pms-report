@@ -3,6 +3,7 @@ const router = express.Router();
 
 const {
     getTransactionReport,
+    getVehicleInfoReport,
     getGateWiseCollectionReport,
     getComputerStatusReport,
     getGateStatusReport,
@@ -13,6 +14,7 @@ const {
 } = require("../controllers/report.controller");
 
 router.get("/transactions", getTransactionReport);
+router.get("/vehicle-info", getVehicleInfoReport);
 router.get("/gate-wise-collection", getGateWiseCollectionReport);
 router.get("/gate-wise-summary", getGateWiseSummaryReport);
 router.get("/computer-status", getComputerStatusReport);

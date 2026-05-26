@@ -1,4 +1,11 @@
-import React, { useState, useMemo, useRef, useCallback } from "react";
+import {
+    useState,
+    useMemo,
+    useRef,
+    useCallback,
+    useEffect,
+    Fragment,
+} from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { Button } from "./ui/button";
 import {
@@ -62,11 +69,63 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
     rowsPerPage = 10,
     onRowsPerPageChange,
 }) => {
+    // Generate unique keys based on the columns structure to store settings in localStorage
+    const storageKey = useMemo(() => {
+        const columnKeys = columns.map((col) => col.key).join("_");
+        return `pagination_table_columns_${columnKeys}`;
+    }, [columns]);
+
+    const widthsStorageKey = useMemo(() => {
+        const columnKeys = columns.map((col) => col.key).join("_");
+        return `pagination_table_widths_${columnKeys}`;
+    }, [columns]);
+
     // State for visible columns
     const [visibleColumnKeys, setVisibleColumnKeys] = useState<Set<string>>(
         new Set(
             columns.filter((col) => !col.hiddenByDefault).map((col) => col.key)
         )
+    );
+
+    // Sync visibleColumnKeys when columns/storageKey changes (e.g. on mount or if columns load dynamically)
+    useEffect(() => {
+        try {
+            const saved = localStorage.getItem(storageKey);
+            if (saved) {
+                setVisibleColumnKeys(new Set(JSON.parse(saved)));
+            } else {
+                setVisibleColumnKeys(
+                    new Set(
+                        columns
+                            .filter((col) => !col.hiddenByDefault)
+                            .map((col) => col.key)
+                    )
+                );
+            }
+        } catch (e) {
+            console.error(
+                "Error reading visible columns from localStorage:",
+                e
+            );
+        }
+    }, [storageKey, columns]);
+
+    const saveVisibleColumns = useCallback(
+        (keys: Set<string>) => {
+            setVisibleColumnKeys(keys);
+            try {
+                localStorage.setItem(
+                    storageKey,
+                    JSON.stringify(Array.from(keys))
+                );
+            } catch (e) {
+                console.error(
+                    "Error saving visible columns to localStorage:",
+                    e
+                );
+            }
+        },
+        [storageKey]
     );
 
     const [isDownloadDialogOpen, setIsDownloadDialogOpen] = useState(false);
@@ -85,12 +144,12 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
     const [localRowsPerPage, setLocalRowsPerPage] = useState(rowsPerPage);
 
     // Sync local state when prop changes
-    React.useEffect(() => {
+    useEffect(() => {
         setLocalRowsPerPage(rowsPerPage);
     }, [rowsPerPage]);
 
     // Debounce the onRowsPerPageChange callback
-    React.useEffect(() => {
+    useEffect(() => {
         if (localRowsPerPage === rowsPerPage) return;
 
         const timer = setTimeout(() => {
@@ -112,6 +171,21 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
     const [columnWidths, setColumnWidths] = useState<Record<string, number>>(
         {}
     );
+
+    // Load saved widths
+    useEffect(() => {
+        try {
+            const saved = localStorage.getItem(widthsStorageKey);
+            if (saved) {
+                setColumnWidths(JSON.parse(saved));
+            } else {
+                setColumnWidths({});
+            }
+        } catch (e) {
+            console.error("Error reading column widths from localStorage:", e);
+        }
+    }, [widthsStorageKey]);
+
     const resizingRef = useRef<{
         key: string;
         startX: number;
@@ -139,10 +213,24 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
                     30,
                     resizingRef.current.startWidth + deltaX
                 ); // Min width 30px
-                setColumnWidths((prev) => ({
-                    ...prev,
-                    [currentKey]: newWidth,
-                }));
+                setColumnWidths((prev) => {
+                    const next = {
+                        ...prev,
+                        [currentKey]: newWidth,
+                    };
+                    try {
+                        localStorage.setItem(
+                            widthsStorageKey,
+                            JSON.stringify(next)
+                        );
+                    } catch (e) {
+                        console.error(
+                            "Error saving column widths to localStorage:",
+                            e
+                        );
+                    }
+                    return next;
+                });
             };
 
             const handleMouseUp = () => {
@@ -156,7 +244,7 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
             document.addEventListener("mouseup", handleMouseUp);
             document.body.style.cursor = "col-resize"; // Apply cursor to body while dragging
         },
-        []
+        [widthsStorageKey]
     );
 
     const toggleColumn = (key: string) => {
@@ -169,7 +257,7 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
         } else {
             newVisible.add(key);
         }
-        setVisibleColumnKeys(newVisible);
+        saveVisibleColumns(newVisible);
     };
 
     const getColumnStyle = (key: string, defaultWidth?: number) => {
@@ -245,7 +333,7 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
                                         );
                                     })
                                     .map((page, index, array) => (
-                                        <React.Fragment key={page}>
+                                        <Fragment key={page}>
                                             {index > 0 &&
                                                 array[index - 1] !==
                                                     page - 1 && (
@@ -267,7 +355,7 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
                                             >
                                                 {page}
                                             </Button>
-                                        </React.Fragment>
+                                        </Fragment>
                                     ))}
                             </div>
 
@@ -554,7 +642,7 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
                                     );
                                 })
                                 .map((page, index, array) => (
-                                    <React.Fragment key={page}>
+                                    <Fragment key={page}>
                                         {index > 0 &&
                                             array[index - 1] !== page - 1 && (
                                                 <span className="text-muted-foreground px-1">
@@ -573,7 +661,7 @@ const PaginationTable: React.FC<PaginationTableProps> = ({
                                         >
                                             {page}
                                         </Button>
-                                    </React.Fragment>
+                                    </Fragment>
                                 ))}
                         </div>
 

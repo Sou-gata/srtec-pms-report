@@ -428,7 +428,7 @@ export const generateTransactionExcel = asyncHandler(async (req: Request, res: R
     await sendWorkbook(res, workbook, `Transaction_Report_${helperFunctions.getcurrentTimeStamp()}.xlsx`);
 });
 
-const generateInfoExcelGeneric = async (req: Request, res: Response, title: string, filenamePrefix: string) => {
+const generateInfoExcelGeneric = async (req: Request, res: Response, title: string, filenamePrefix: string, isPending = false) => {
     const {
         entryChecked,
         exitChecked,
@@ -483,12 +483,13 @@ const generateInfoExcelGeneric = async (req: Request, res: Response, title: stri
             a.[Total_Amount],
             ${process.env.TRANSACTION_TYPE !== 'false' ? 'a.[Transaction_Type]' : 'NULL AS [Transaction_Type]'}
         FROM [Data_Transaction] a
-        LEFT JOIN [Master_Vehicle] b ON a.Vehicle_ID = b.Vehicle_ID AND a.Agency_ID = b.Agency_ID
+        ${isPending ? 'INNER' : 'LEFT'} JOIN [Master_Vehicle] b ON a.Vehicle_ID = b.Vehicle_ID AND a.Agency_ID = b.Agency_ID
         LEFT JOIN [Master_Gate] eg ON a.Entry_Gate_ID = eg.Gate_ID AND a.Agency_ID = eg.Agency_ID
         LEFT JOIN [Master_Gate] xg ON a.Exit_Gate_ID = xg.Gate_ID AND a.Agency_ID = xg.Agency_ID
         LEFT JOIN [Master_User] u ON a.Entry_Gate_UID = u.User_ID AND a.Agency_ID = u.Agency_ID
         LEFT JOIN [Master_User_Type] ut ON u.User_Type = ut.User_Type
         WHERE a.Agency_ID = @agencyId
+        ${isPending ? "AND a.Direction = 0 AND a.Vehicle_No != '--' AND b.IsActive = 1" : ""}
     `;
 
     request.input("agencyId", agencyId);
@@ -674,7 +675,7 @@ export const generateTransactionInfoExcel = asyncHandler(async (req: Request, re
 });
 
 export const generateVehicleInfoExcel = asyncHandler(async (req: Request, res: Response) => {
-    await generateInfoExcelGeneric(req, res, "Vehicle Info", "Vehicle_Info_Report");
+    await generateInfoExcelGeneric(req, res, "Vehicle Info", "Vehicle_Info_Report", true);
 });
 
 export const generateGateWiseCollectionExcel = asyncHandler(async (req: Request, res: Response) => {

@@ -266,6 +266,202 @@ const getTransactionReport = asyncHandler(
     }
 );
 
+const getVehicleInfoReport = asyncHandler(
+    async (req: Request, res: Response) => {
+        const {
+            entryChecked,
+            entryFromDate: rawEntryFromDate,
+            entryToDate: rawEntryToDate,
+            entryGate,
+            vehicleType,
+            operator,
+            vehicleNo,
+            ticketNo,
+            page = 1,
+            limit = 10,
+            agencyId = 1,
+            sortBy = "Entry_Gate_DTM",
+            sortOrder = "DESC",
+        } = req.query;
+
+        const isEntry = entryChecked === "true";
+
+        const entryFromDate = helperFunctions.parseToLocalSQLDate(
+            rawEntryFromDate as string
+        );
+        const entryToDate = helperFunctions.parseToLocalSQLDate(
+            rawEntryToDate as string
+        );
+
+        const pool = await poolPromise;
+        const request = pool.request();
+
+        let query = `
+        SELECT 
+            a.[SrNo],
+            a.[SQL_DTM],
+            a.[Agency_ID],
+            a.[Transaction_ID],
+            a.[Direction],
+            a.[Vehicle_ID],
+            b.[Vehicle_CODE],
+            b.[Vehicle_TYPE],
+            eg.[Gate_Code] AS Entry_Gate_Code,
+            eg.[Gate_Name] AS Entry_Gate_Name,
+            xg.[Gate_Code] AS Exit_Gate_Code,
+            xg.[Gate_Name] AS Exit_Gate_Name,
+            a.[Vehicle_No],
+            a.[Mobile_No],
+            a.[Transporter_Name],
+            a.[Card_SN],
+            a.[Entry_Gate_ID],
+            a.[Entry_Gate_UID],
+            a.[Entry_Gate_DTM],
+            a.[Exit_Gate_ID],
+            a.[Exit_Gate_UID],
+            a.[Exit_Gate_DTM],
+            a.[Parking_Time],
+            a.[Parking_Amount],
+            a.[Night_Count],
+            a.[Night_Amount],
+            a.[C_GST_Amount],
+            a.[S_GST_Amount],
+            a.[Round_Off],
+            a.[Total_Amount],
+            ${process.env.TRANSACTION_TYPE !== "false" ? "a.[Transaction_Type]" : "NULL AS [Transaction_Type]"},
+            a.[Remark],
+            u.[User_ID],
+            u.[User_Name],
+            u.[User_LoginID],
+            ut.[User_Rights]
+        FROM [Data_Transaction] a
+        INNER JOIN [Master_Vehicle] b ON a.Vehicle_ID = b.Vehicle_ID AND a.Agency_ID = b.Agency_ID
+        LEFT JOIN [Master_Gate] eg ON a.Entry_Gate_ID = eg.Gate_ID AND a.Agency_ID = eg.Agency_ID
+        LEFT JOIN [Master_Gate] xg ON a.Exit_Gate_ID = xg.Gate_ID AND a.Agency_ID = xg.Agency_ID
+        LEFT JOIN [Master_User] u ON a.Entry_Gate_UID = u.User_ID AND a.Agency_ID = u.Agency_ID
+        LEFT JOIN [Master_User_Type] ut ON u.User_Type = ut.User_Type
+        WHERE a.Agency_ID = @agencyId
+            AND a.Direction = 0
+            AND a.Vehicle_No != '--'
+            AND b.IsActive = 1
+    `;
+
+        let countQuery = `
+        SELECT COUNT(*) as total, ISNULL(SUM(a.Total_Amount), 0) as totalAmountSum
+        FROM [Data_Transaction] a
+        INNER JOIN [Master_Vehicle] b ON a.Vehicle_ID = b.Vehicle_ID AND a.Agency_ID = b.Agency_ID
+        LEFT JOIN [Master_User] u ON a.Entry_Gate_UID = u.User_ID AND a.Agency_ID = u.Agency_ID
+        LEFT JOIN [Master_User_Type] ut ON u.User_Type = ut.User_Type
+        WHERE a.Agency_ID = @agencyId
+            AND a.Direction = 0
+            AND a.Vehicle_No != '--'
+            AND b.IsActive = 1
+    `;
+
+        request.input("agencyId", agencyId);
+
+        if (isEntry) {
+            if (entryFromDate) {
+                query += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
+                countQuery += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
+                request.input("entryFromDate", entryFromDate);
+            }
+            if (entryToDate) {
+                query += ` AND a.Entry_Gate_DTM <= @entryToDate`;
+                countQuery += ` AND a.Entry_Gate_DTM <= @entryToDate`;
+                request.input("entryToDate", entryToDate);
+            }
+        }
+
+        if (entryGate) {
+            query += ` AND a.Entry_Gate_ID = @entryGate`;
+            countQuery += ` AND a.Entry_Gate_ID = @entryGate`;
+            request.input("entryGate", entryGate);
+        }
+
+        if (vehicleType) {
+            query += ` AND a.Vehicle_ID = @vehicleType`;
+            countQuery += ` AND a.Vehicle_ID = @vehicleType`;
+            request.input("vehicleType", vehicleType);
+        }
+
+        if (operator) {
+            query += ` AND a.Entry_Gate_UID = @operator`;
+            countQuery += ` AND a.Entry_Gate_UID = @operator`;
+            request.input("operator", operator);
+        }
+
+        if (vehicleNo) {
+            query += ` AND a.Vehicle_No LIKE @vehicleNo`;
+            countQuery += ` AND a.Vehicle_No LIKE @vehicleNo`;
+            request.input("vehicleNo", `%${vehicleNo}%`);
+        }
+
+        if (ticketNo) {
+            query += ` AND a.Transaction_ID LIKE @ticketNo`;
+            countQuery += ` AND a.Transaction_ID LIKE @ticketNo`;
+            request.input("ticketNo", `%${ticketNo}%`);
+        }
+
+        const pageNum = parseInt(page as string, 10) || 1;
+        const limitNum = parseInt(limit as string, 10) || 10;
+        const offset = (pageNum - 1) * limitNum;
+
+        const sortableColumns: { [key: string]: string } = {
+            Vehicle_TYPE: "b.Vehicle_TYPE",
+            Entry_Gate_DTM: "a.Entry_Gate_DTM",
+            Total_Amount: "a.Total_Amount",
+        };
+
+        const validatedSortBy =
+            sortableColumns[sortBy as string] || "a.SQL_DTM";
+        const validatedSortOrder =
+            (sortOrder as string)?.toUpperCase() === "ASC" ? "ASC" : "DESC";
+
+        query += ` ORDER BY ${validatedSortBy} ${validatedSortOrder} OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY;`;
+
+        request.input("offset", offset);
+        request.input("limit", limitNum);
+
+        const countRequest = pool.request();
+        countRequest.input("agencyId", agencyId);
+        if (isEntry) {
+            if (entryFromDate)
+                countRequest.input("entryFromDate", entryFromDate);
+            if (entryToDate) countRequest.input("entryToDate", entryToDate);
+        }
+        if (entryGate) countRequest.input("entryGate", entryGate);
+        if (vehicleType) countRequest.input("vehicleType", vehicleType);
+        if (operator) countRequest.input("operator", operator);
+        if (vehicleNo) countRequest.input("vehicleNo", `%${vehicleNo}%`);
+        if (ticketNo) countRequest.input("ticketNo", `%${ticketNo}%`);
+
+        const [dataResult, countResult] = await Promise.all([
+            request.query(query),
+            countRequest.query(countQuery),
+        ]);
+
+        const total = countResult.recordset[0].total;
+        const totalAmountSum = countResult.recordset[0].totalAmountSum || 0;
+        const totalPages = Math.ceil(total / limitNum);
+
+        new ApiResponse(
+            200,
+            {
+                data: dataResult.recordset,
+                totalAmount: totalAmountSum,
+                pagination: {
+                    currentPage: pageNum,
+                    totalPages,
+                    totalItems: total,
+                    itemsPerPage: limitNum,
+                },
+            },
+            "Vehicle info fetched successfully"
+        ).send(res);
+    }
+);
+
 const getGateWiseCollectionReport = asyncHandler(
     async (req: Request, res: Response) => {
         const {
@@ -1551,6 +1747,7 @@ const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
 
 export {
     getTransactionReport,
+    getVehicleInfoReport,
     getGateWiseCollectionReport,
     getGateWiseSummaryReport,
     getComputerStatusReport,
