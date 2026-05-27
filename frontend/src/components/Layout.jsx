@@ -32,7 +32,7 @@ const Layout = () => {
     }, []);
 
     return (
-        <div className="flex min-h-screen max-h-screen overflow-hidden bg-background relative">
+        <div className="flex min-h-dvh max-h-dvh overflow-hidden bg-background relative">
             {/* Mobile/Tablet Drawer Backdrop */}
             <AnimatePresence>
                 {!isDesktop && isExpanded && (
@@ -58,7 +58,7 @@ const Layout = () => {
                     setIsSidebarExpanded={setIsExpanded}
                 />
 
-                <main className="flex-1 p-4 h-[calc(100vh-64px)] overflow-y-auto bg-muted/30 dark:bg-background">
+                <main className="flex-1 p-4 h-[calc(100dvh-64px)] overflow-y-auto bg-muted/30 dark:bg-background">
                     <motion.div
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}

@@ -170,7 +170,7 @@ const Sidebar = ({ isExpanded, setIsExpanded, isDesktop }) => {
                     ? { type: "spring", stiffness: 300, damping: 30 }
                     : { type: "tween", ease: "easeOut", duration: 0.3 }
             }
-            className={`h-screen border-sidebar-border flex flex-col transition-colors duration-300 z-50 ${
+            className={`h-dvh border-sidebar-border flex flex-col transition-colors duration-300 z-50 ${
                 isDesktop
                     ? "bg-sidebar/50 backdrop-blur-xl border-r relative"
                     : "fixed left-0 top-0 shadow-2xl bg-sidebar/95 backdrop-blur-2xl"
