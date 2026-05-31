@@ -14,6 +14,7 @@ import ComputerUser from "../pages/ComputerUser";
 import GateWiseSummary from "../pages/GateWiseSummary";
 
 import NotFound from "../pages/NotFound";
+import ManualOpens from "../pages/ManualOpens";
 
 const Router = () => {
     return (
@@ -36,6 +37,7 @@ const Router = () => {
                     path="/reports/transaction-info"
                     element={<TransactionInfo />}
                 />
+                <Route path="/reports/manual-opens" element={<ManualOpens />} />
                 <Route path="/reports/exit-pending" element={<ExitPending />} />
                 <Route
                     path="/reports/gate-collection-details"

@@ -66,7 +66,6 @@ export const generateTransactionPdf = asyncHandler(
         `);
 
         const agency = agencyResult.recordset[0] || {};
-        console.log(agency);
 
         // 2. Build Query for Transactions
         const request = pool.request();
@@ -1386,3 +1385,611 @@ export const generateGateWiseCollectionPdf = asyncHandler(
         }
     }
 );
+
+export const generateManualOpenPdf = asyncHandler(
+    async (req: Request, res: Response) => {
+        const {
+            entryChecked,
+            exitChecked,
+            entryFromDate: rawEntryFromDate,
+            entryToDate: rawEntryToDate,
+            entryGate,
+            exitGate,
+            agencyId = 1,
+            sortBy = "Entry_Gate_DTM",
+            sortOrder = "DESC",
+            visibleColumns,
+        } = req.query;
+
+        const isEntry = entryChecked === "true";
+        const isExit = exitChecked === "true";
+
+        const entryFromDate = helperFunctions.parseToLocalSQLDate(
+            rawEntryFromDate as string
+        );
+        const entryToDate = helperFunctions.parseToLocalSQLDate(
+            rawEntryToDate as string
+        );
+
+        const visibleCols =
+            typeof visibleColumns === "string"
+                ? visibleColumns.split(",")
+                : null;
+
+        const pool = await poolPromise;
+
+        // 1. Fetch Agency Details
+        const agencyResult = await pool.request().input("agencyId", agencyId)
+            .query(`
+            SELECT 
+                Agency_Name, 
+                Agency_Address,
+                Agency_Phone_No, 
+                Agency_Email, 
+                Agency_Website 
+            FROM Master_Agency 
+            WHERE Agency_ID = @agencyId
+        `);
+
+        const agency = agencyResult.recordset[0] || {};
+
+        // 2. Fetch Transactions Data
+        const request = pool.request();
+
+        let filterClause = `
+            WHERE a.Agency_ID = @agencyId
+              AND a.Vehicle_No = '--'
+              AND a.Transaction_Type = 'manual open'
+        `;
+
+        request.input("agencyId", agencyId);
+
+        if (isEntry && !isExit) {
+            filterClause += ` AND a.Direction = 0`;
+        } else if (isExit && !isEntry) {
+            filterClause += ` AND a.Direction = 1`;
+        }
+
+        if (entryFromDate) {
+            filterClause += ` AND (CASE WHEN a.Direction = 1 THEN a.Exit_Gate_DTM ELSE a.Entry_Gate_DTM END) >= @entryFromDate`;
+            request.input("entryFromDate", entryFromDate);
+        }
+        if (entryToDate) {
+            filterClause += ` AND (CASE WHEN a.Direction = 1 THEN a.Exit_Gate_DTM ELSE a.Entry_Gate_DTM END) <= @entryToDate`;
+            request.input("entryToDate", entryToDate);
+        }
+
+        if (entryGate) {
+            filterClause += ` AND a.Entry_Gate_ID = @entryGate`;
+            request.input("entryGate", entryGate);
+        }
+
+        if (exitGate) {
+            filterClause += ` AND a.Exit_Gate_ID = @exitGate`;
+            request.input("exitGate", exitGate);
+        }
+
+        let query = `
+        SELECT 
+            a.[SrNo],
+            a.[SQL_DTM],
+            a.[Agency_ID],
+            a.[Transaction_ID],
+            a.[Direction],
+            a.[Vehicle_ID],
+            a.[Vehicle_No],
+            a.[Mobile_No],
+            a.[Card_SN],
+            a.[Entry_Gate_ID],
+            a.[Entry_Gate_UID],
+            a.[Entry_Gate_DTM],
+            a.[Exit_Gate_ID],
+            a.[Exit_Gate_UID],
+            a.[Exit_Gate_DTM],
+            a.[Parking_Time],
+            a.[Parking_Amount],
+            a.[Total_Amount],
+            a.[Transaction_Type],
+            a.[Remark],
+            eu.[User_Name] AS Entry_User,
+            xu.[User_Name] AS Exit_User,
+            eg.[Gate_Name] AS Entry_Gate_Name,
+            xg.[Gate_Name] AS Exit_Gate_Name
+        FROM [Data_Transaction] a
+        LEFT JOIN [Master_Gate] eg ON a.Entry_Gate_ID = eg.Gate_ID AND a.Agency_ID = eg.Agency_ID
+        LEFT JOIN [Master_Gate] xg ON a.Exit_Gate_ID = xg.Gate_ID AND a.Agency_ID = xg.Agency_ID
+        LEFT JOIN [Master_User] eu ON a.Entry_Gate_UID = eu.User_ID AND a.Agency_ID = eu.Agency_ID
+        LEFT JOIN [Master_User] xu ON a.Exit_Gate_UID = xu.User_ID AND a.Agency_ID = xu.Agency_ID
+        ${filterClause}
+        `;
+
+        const sortableColumns: { [key: string]: string } = {
+            Transaction_ID: "a.Transaction_ID",
+            Entry_Gate_DTM: "a.Entry_Gate_DTM",
+            Exit_Gate_DTM: "a.Exit_Gate_DTM",
+        };
+
+        const validatedSortBy =
+            sortableColumns[sortBy as string] || "a.SQL_DTM";
+        const validatedSortOrder =
+            (sortOrder as string)?.toUpperCase() === "ASC" ? "ASC" : "DESC";
+
+        query += ` ORDER BY ${validatedSortBy} ${validatedSortOrder};`;
+
+        const dataResult = await request.query(query);
+        const transactions = dataResult.recordset;
+
+        const filters = {
+            fromDate: entryFromDate
+                ? helperFunctions.formatDateTime(entryFromDate)
+                : "ALL",
+            toDate: entryToDate
+                ? helperFunctions.formatDateTime(entryToDate)
+                : "ALL",
+            entryGate: entryGate ? `Gate ${entryGate}` : "ALL",
+            exitGate: exitGate ? `Gate ${exitGate}` : "ALL",
+            transactionType:
+                isEntry && isExit
+                    ? "Entry & Exit"
+                    : isEntry
+                      ? "Entry Only"
+                      : isExit
+                        ? "Exit Only"
+                        : "ALL",
+        };
+
+        const now = new Date();
+        const generatedAt = now
+            .toLocaleString("en-GB", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit",
+                hour12: false,
+            })
+            .replace(",", " -");
+
+        // 3. Render EJS Template
+        const templatePath = path.join(
+            __dirname,
+            "../templates/manualOpenReport.ejs"
+        );
+        let html: string;
+        try {
+            html = await ejs.renderFile(templatePath, {
+                agency,
+                transactions,
+                filters,
+                generatedAt,
+                visibleCols,
+            });
+        } catch (err) {
+            console.error("Template Render Error:", err);
+            throw new ApiErrorResponse(500, "Failed to render PDF template");
+        }
+
+        // 4. Generate PDF using Puppeteer
+        let page;
+        try {
+            const browser = await getBrowser();
+            page = await browser.newPage();
+            await page.setContent(html, { waitUntil: "load" });
+
+            const pdfBuffer = await page.pdf({
+                format: "A4",
+                landscape: true,
+                printBackground: true,
+                displayHeaderFooter: true,
+                headerTemplate: "<span></span>",
+                footerTemplate: `
+                <div style="font-size: 8px; width: 100%; text-align: center; display: flex; justify-content: space-between; padding: 0 10mm; font-family: 'Times New Roman', Times, serif;">
+                    <span>Powered By : SRTEC's CPMS v2.00</span>
+                    <span>Page : <span class="pageNumber"></span> of <span class="totalPages"></span></span>
+                </div>
+            `,
+                margin: {
+                    top: "10mm",
+                    bottom: "15mm",
+                    left: "10mm",
+                    right: "10mm",
+                },
+            });
+
+            res.setHeader("Content-Type", "application/pdf");
+            res.setHeader(
+                "Content-Disposition",
+                `attachment; filename=Manual_Open_Report_${helperFunctions.getcurrentTimeStamp()}.pdf`
+            );
+            res.send(Buffer.from(pdfBuffer));
+        } catch (error) {
+            console.error("PDF Generation Error:", error);
+            throw new ApiErrorResponse(500, "Failed to generate PDF");
+        } finally {
+            if (page) {
+                await page.close();
+            }
+        }
+    }
+);
+
+export const generateComputerUserPdf = asyncHandler(
+    async (req: Request, res: Response) => {
+        const {
+            fromDate: rawFromDate,
+            toDate: rawToDate,
+            computer,
+            operator,
+            transactionType,
+            agencyId = 1,
+            sortBy = "LogIn_DTM",
+            sortOrder = "DESC",
+            visibleColumns,
+        } = req.query;
+
+        const fromDate = helperFunctions.parseToLocalSQLDate(rawFromDate as string);
+        const toDate = helperFunctions.parseToLocalSQLDate(rawToDate as string);
+
+        const visibleCols = typeof visibleColumns === "string" ? visibleColumns.split(",") : null;
+        const pool = await poolPromise;
+
+        // 1. Fetch Agency Details
+        const agencyResult = await pool.request().input("agencyId", agencyId).query(`
+            SELECT Agency_Name, Agency_Address, Agency_Phone_No, Agency_Email, Agency_Website 
+            FROM Master_Agency WHERE Agency_ID = @agencyId
+        `);
+        const agency = agencyResult.recordset[0] || {};
+
+        // 2. Fetch Transactions Data
+        const request = pool.request();
+        request.input("agencyId", agencyId);
+
+        let query = `
+        SELECT 
+            lg.[SrNo],
+            lg.[Session_ID],
+            lg.[LogIn_DTM],
+            lg.[LogOut_DTM],
+            lg.[Agency_ID],
+            lg.[User_ID],
+            u.[User_Name],
+            u.[User_LoginID],
+            u.[User_Type],
+            lg.[Computer_ID],
+            mc.[Computer_Code],
+            mc.[Computer_SN],
+            lg.[Computer_App_Version],
+            mc.[IsActive],
+            CONVERT(VARCHAR(8), DATEADD(SECOND, DATEDIFF(SECOND, lg.[LogIn_DTM], ISNULL(lg.[LogOut_DTM], GETDATE())), 0), 108) AS Session_Duration
+        FROM [Data_Login_Computer] lg
+        INNER JOIN [Master_Computer] mc ON lg.Computer_ID = mc.Computer_ID AND lg.Agency_ID = mc.Agency_ID
+        LEFT JOIN [Master_User] u ON lg.User_ID = u.User_ID AND lg.Agency_ID = u.Agency_ID
+        WHERE lg.Agency_ID = @agencyId
+        `;
+
+        if (transactionType === "entry-only") {
+            if (fromDate) { query += ` AND lg.LogIn_DTM >= @fromDate`; request.input("fromDate", fromDate); }
+            if (toDate) { query += ` AND lg.LogIn_DTM <= @toDate`; request.input("toDate", toDate); }
+        } else if (transactionType === "exit-only") {
+            if (fromDate) { query += ` AND lg.LogOut_DTM >= @fromDate`; request.input("fromDate", fromDate); }
+            if (toDate) { query += ` AND lg.LogOut_DTM <= @toDate`; request.input("toDate", toDate); }
+        } else if (transactionType === "entry-exit") {
+            if (fromDate && toDate) {
+                query += ` AND ((lg.LogIn_DTM >= @fromDate AND lg.LogIn_DTM <= @toDate) OR (lg.LogOut_DTM >= @fromDate AND lg.LogOut_DTM <= @toDate))`;
+                request.input("fromDate", fromDate); request.input("toDate", toDate);
+            } else if (fromDate) {
+                query += ` AND (lg.LogIn_DTM >= @fromDate OR lg.LogOut_DTM >= @fromDate)`;
+                request.input("fromDate", fromDate);
+            } else if (toDate) {
+                query += ` AND (lg.LogIn_DTM <= @toDate OR lg.LogOut_DTM <= @toDate)`;
+                request.input("toDate", toDate);
+            }
+        } else {
+            if (fromDate) { query += ` AND lg.LogIn_DTM >= @fromDate`; request.input("fromDate", fromDate); }
+            if (toDate) { query += ` AND lg.LogIn_DTM <= @toDate`; request.input("toDate", toDate); }
+        }
+
+        if (computer) { query += ` AND lg.Computer_ID = @computer`; request.input("computer", computer); }
+        if (operator) { query += ` AND lg.User_ID = @operator`; request.input("operator", operator); }
+
+        const sortableColumns: { [key: string]: string } = {
+            LogIn_DTM: "lg.LogIn_DTM",
+            LogOut_DTM: "lg.LogOut_DTM",
+            User_Name: "u.User_Name",
+            Computer_Code: "mc.Computer_Code",
+            Computer_SN: "mc.Computer_SN",
+            Computer_App_Version: "lg.Computer_App_Version",
+        };
+
+        const validatedSortBy = sortableColumns[sortBy as string] || "lg.LogIn_DTM";
+        const validatedSortOrder = (sortOrder as string)?.toUpperCase() === "ASC" ? "ASC" : "DESC";
+        query += ` ORDER BY ${validatedSortBy} ${validatedSortOrder};`;
+
+        const dataResult = await request.query(query);
+        const data = dataResult.recordset;
+
+        const filters = {
+            fromDate: fromDate ? helperFunctions.formatDateTime(fromDate) : "ALL",
+            toDate: toDate ? helperFunctions.formatDateTime(toDate) : "ALL",
+            computer: computer ? `Computer ${computer}` : "ALL",
+            operator: operator ? `Operator ${operator}` : "ALL",
+        };
+
+        const now = new Date();
+        const generatedAt = now.toLocaleString("en-GB", {
+            weekday: "long", day: "numeric", month: "long", year: "numeric",
+            hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+        }).replace(",", " -");
+
+        // 3. Render EJS Template
+        const templatePath = path.join(__dirname, "../templates/computerUserReport.ejs");
+        let html: string;
+        try {
+            html = await ejs.renderFile(templatePath, {
+                agency, data, filters, generatedAt, visibleCols
+            });
+        } catch (err) {
+            console.error("Template Render Error:", err);
+            throw new ApiErrorResponse(500, "Failed to render PDF template");
+        }
+
+        // 4. Generate PDF
+        let page;
+        try {
+            const browser = await getBrowser();
+            page = await browser.newPage();
+            await page.setContent(html, { waitUntil: "load" });
+
+            const pdfBuffer = await page.pdf({
+                format: "A4", landscape: true, printBackground: true,
+                displayHeaderFooter: true, headerTemplate: "<span></span>",
+                footerTemplate: `
+                    <div style="font-size: 8px; width: 100%; text-align: center; display: flex; justify-content: space-between; padding: 0 10mm; font-family: 'Times New Roman', Times, serif;">
+                        <span>Powered By : SRTEC's CPMS v2.00</span>
+                        <span>Page : <span class="pageNumber"></span> of <span class="totalPages"></span></span>
+                    </div>
+                `,
+                margin: { top: "10mm", bottom: "15mm", left: "10mm", right: "10mm" }
+            });
+
+            res.setHeader("Content-Type", "application/pdf");
+            res.setHeader("Content-Disposition", `attachment; filename=Computer_User_Report_${helperFunctions.getcurrentTimeStamp()}.pdf`);
+            res.send(Buffer.from(pdfBuffer));
+        } catch (error) {
+            console.error("PDF Generation Error:", error);
+            throw new ApiErrorResponse(500, "Failed to generate PDF");
+        } finally {
+            if (page) await page.close();
+        }
+    }
+);
+
+export const generateComputerStatusPdf = asyncHandler(
+    async (req: Request, res: Response) => {
+        const {
+            agencyId = 1,
+            sortBy = "Status_DTM",
+            sortOrder = "DESC",
+            visibleColumns,
+        } = req.query;
+
+        const visibleCols = typeof visibleColumns === "string" ? visibleColumns.split(",") : null;
+        const pool = await poolPromise;
+
+        // 1. Fetch Agency Details
+        const agencyResult = await pool.request().input("agencyId", agencyId).query(`
+            SELECT Agency_Name, Agency_Address, Agency_Phone_No, Agency_Email, Agency_Website 
+            FROM Master_Agency WHERE Agency_ID = @agencyId
+        `);
+        const agency = agencyResult.recordset[0] || {};
+
+        // 2. Fetch Data
+        const request = pool.request();
+        request.input("agencyId", agencyId);
+
+        let query = `
+        SELECT 
+            ds.[SrNo],
+            ds.[Status_DTM],
+            ds.[Agency_ID],
+            ds.[User_ID],
+            ds.[Computer_SN],
+            ds.[Computer_App_Version],
+            mc.[Computer_ID],
+            mc.[Computer_Code],
+            mc.[IsActive] AS Computer_IsActive,
+            mu.[User_Name],
+            mu.[User_LoginID],
+            mut.[User_Rights]
+        FROM [Data_Status_Computer] ds
+        INNER JOIN [Master_Computer] mc ON ds.[Computer_SN] = mc.[Computer_SN]
+        INNER JOIN [Master_User] mu ON ds.[User_ID] = mu.[User_ID]
+        INNER JOIN [Master_User_Type] mut ON mu.[User_Type] = mut.[User_Type]
+        WHERE ds.[Agency_ID] = @agencyId
+        AND mu.[Agency_ID] = @agencyId
+        `;
+
+        const sortableColumns: { [key: string]: string } = {
+            Status_DTM: "ds.Status_DTM",
+            User_Name: "mu.User_Name",
+            Computer_Code: "mc.Computer_Code",
+            Computer_SN: "ds.Computer_SN",
+            Computer_App_Version: "ds.Computer_App_Version",
+            Computer_IsActive: "mc.IsActive",
+        };
+
+        const validatedSortBy = sortableColumns[sortBy as string] || "ds.Status_DTM";
+        const validatedSortOrder = (sortOrder as string)?.toUpperCase() === "ASC" ? "ASC" : "DESC";
+        query += ` ORDER BY ${validatedSortBy} ${validatedSortOrder};`;
+
+        const dataResult = await request.query(query);
+        const data = dataResult.recordset;
+
+        const now = new Date();
+        const generatedAt = now.toLocaleString("en-GB", {
+            weekday: "long", day: "numeric", month: "long", year: "numeric",
+            hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+        }).replace(",", " -");
+
+        // 3. Render EJS Template
+        const templatePath = path.join(__dirname, "../templates/computerStatusReport.ejs");
+        let html: string;
+        try {
+            html = await ejs.renderFile(templatePath, {
+                agency, data, generatedAt, visibleCols
+            });
+        } catch (err) {
+            console.error("Template Render Error:", err);
+            throw new ApiErrorResponse(500, "Failed to render PDF template");
+        }
+
+        // 4. Generate PDF
+        let page;
+        try {
+            const browser = await getBrowser();
+            page = await browser.newPage();
+            await page.setContent(html, { waitUntil: "load" });
+
+            const pdfBuffer = await page.pdf({
+                format: "A4", landscape: true, printBackground: true,
+                displayHeaderFooter: true, headerTemplate: "<span></span>",
+                footerTemplate: `
+                    <div style="font-size: 8px; width: 100%; text-align: center; display: flex; justify-content: space-between; padding: 0 10mm; font-family: 'Times New Roman', Times, serif;">
+                        <span>Powered By : SRTEC's CPMS v2.00</span>
+                        <span>Page : <span class="pageNumber"></span> of <span class="totalPages"></span></span>
+                    </div>
+                `,
+                margin: { top: "10mm", bottom: "15mm", left: "10mm", right: "10mm" }
+            });
+
+            res.setHeader("Content-Type", "application/pdf");
+            res.setHeader("Content-Disposition", `attachment; filename=Computer_Status_Report_${helperFunctions.getcurrentTimeStamp()}.pdf`);
+            res.send(Buffer.from(pdfBuffer));
+        } catch (error) {
+            console.error("PDF Generation Error:", error);
+            throw new ApiErrorResponse(500, "Failed to generate PDF");
+        } finally {
+            if (page) await page.close();
+        }
+    }
+);
+
+export const generateGateStatusPdf = asyncHandler(
+    async (req: Request, res: Response) => {
+        const {
+            agencyId = 1,
+            sortBy = "Status_DTM",
+            sortOrder = "DESC",
+            visibleColumns,
+        } = req.query;
+
+        const visibleCols = typeof visibleColumns === "string" ? visibleColumns.split(",") : null;
+        const pool = await poolPromise;
+
+        // 1. Fetch Agency Details
+        const agencyResult = await pool.request().input("agencyId", agencyId).query(`
+            SELECT Agency_Name, Agency_Address, Agency_Phone_No, Agency_Email, Agency_Website 
+            FROM Master_Agency WHERE Agency_ID = @agencyId
+        `);
+        const agency = agencyResult.recordset[0] || {};
+
+        // 2. Fetch Data
+        const request = pool.request();
+        request.input("agencyId", agencyId);
+
+        let query = `
+        SELECT 
+            dsg.[SrNo],
+            dsg.[Status_DTM],
+            dsg.[Agency_ID],
+            dsg.[User_ID],
+            dsg.[Gate_ID],
+            dsg.[Gate_App_Version],
+            dsg.[Gate_Direction],
+            dsg.[Pending_Count],
+            dsg.[Battery],
+            dsg.[Network],
+            mg.[Gate_Code],
+            mg.[Gate_Name],
+            mg.[Gate_SN],
+            mg.[Gate_Direction] AS MasterGate_Direction,
+            mg.[IsActive] AS Gate_IsActive,
+            mu.[User_Name],
+            mu.[User_LoginID],
+            mut.[User_Rights]
+        FROM [Master_Gate] mg
+        LEFT JOIN [Data_Status_Gate] dsg ON dsg.[Gate_ID] = mg.[Gate_ID]
+        LEFT JOIN [Master_User] mu ON dsg.[User_ID] = mu.[User_ID] AND mu.[Agency_ID] = mg.[Agency_ID]
+        LEFT JOIN [Master_User_Type] mut ON mu.[User_Type] = mut.[User_Type]
+        WHERE mg.[Agency_ID] = @agencyId
+        `;
+
+        const sortableColumns: { [key: string]: string } = {
+            Status_DTM: "dsg.Status_DTM",
+            User_Name: "mu.User_Name",
+            Gate_Code: "mg.Gate_Code",
+            Gate_Name: "mg.Gate_Name",
+            Gate_SN: "mg.Gate_SN",
+            Gate_App_Version: "dsg.Gate_App_Version",
+            Gate_Direction: "dsg.Gate_Direction",
+            Gate_IsActive: "mg.IsActive",
+        };
+
+        const validatedSortBy = sortableColumns[sortBy as string] || "dsg.Status_DTM";
+        const validatedSortOrder = (sortOrder as string)?.toUpperCase() === "ASC" ? "ASC" : "DESC";
+        query += ` ORDER BY ${validatedSortBy} ${validatedSortOrder};`;
+
+        const dataResult = await request.query(query);
+        const data = dataResult.recordset;
+
+        const now = new Date();
+        const generatedAt = now.toLocaleString("en-GB", {
+            weekday: "long", day: "numeric", month: "long", year: "numeric",
+            hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+        }).replace(",", " -");
+
+        // 3. Render EJS Template
+        const templatePath = path.join(__dirname, "../templates/gateStatusReport.ejs");
+        let html: string;
+        try {
+            html = await ejs.renderFile(templatePath, {
+                agency, data, generatedAt, visibleCols
+            });
+        } catch (err) {
+            console.error("Template Render Error:", err);
+            throw new ApiErrorResponse(500, "Failed to render PDF template");
+        }
+
+        // 4. Generate PDF
+        let page;
+        try {
+            const browser = await getBrowser();
+            page = await browser.newPage();
+            await page.setContent(html, { waitUntil: "load" });
+
+            const pdfBuffer = await page.pdf({
+                format: "A4", landscape: true, printBackground: true,
+                displayHeaderFooter: true, headerTemplate: "<span></span>",
+                footerTemplate: `
+                    <div style="font-size: 8px; width: 100%; text-align: center; display: flex; justify-content: space-between; padding: 0 10mm; font-family: 'Times New Roman', Times, serif;">
+                        <span>Powered By : SRTEC's CPMS v2.00</span>
+                        <span>Page : <span class="pageNumber"></span> of <span class="totalPages"></span></span>
+                    </div>
+                `,
+                margin: { top: "10mm", bottom: "15mm", left: "10mm", right: "10mm" }
+            });
+
+            res.setHeader("Content-Type", "application/pdf");
+            res.setHeader("Content-Disposition", `attachment; filename=Gate_Status_Report_${helperFunctions.getcurrentTimeStamp()}.pdf`);
+            res.send(Buffer.from(pdfBuffer));
+        } catch (error) {
+            console.error("PDF Generation Error:", error);
+            throw new ApiErrorResponse(500, "Failed to generate PDF");
+        } finally {
+            if (page) await page.close();
+        }
+    }
+);
+

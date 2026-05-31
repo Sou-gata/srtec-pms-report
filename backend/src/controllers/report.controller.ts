@@ -92,6 +92,7 @@ const getTransactionReport = asyncHandler(
         LEFT JOIN [Master_User] u ON a.Entry_Gate_UID = u.User_ID AND a.Agency_ID = u.Agency_ID
         LEFT JOIN [Master_User_Type] ut ON u.User_Type = ut.User_Type
         WHERE a.Agency_ID = @agencyId
+        AND a.[Vehicle_No] != '--'
     `;
 
         let countQuery = `
@@ -1076,25 +1077,18 @@ const getGateStatusReport = asyncHandler(
             mg.[Gate_SN],
             mg.[Gate_Direction] AS MasterGate_Direction,
             mg.[IsActive] AS Gate_IsActive,
-            mu.[User_Name],
-            mu.[User_LoginID],
-            mut.[User_Rights]
-        FROM [Data_Status_Gate] dsg
-        INNER JOIN [Master_Gate] mg ON dsg.[Gate_ID] = mg.[Gate_ID]
-        INNER JOIN [Master_User] mu ON dsg.[User_ID] = mu.[User_ID]
-        INNER JOIN [Master_User_Type] mut ON mu.[User_Type] = mut.[User_Type]
-        WHERE dsg.[Agency_ID] = @agencyId
-        AND mu.[Agency_ID] = @agencyId
+            mu.[User_Name]
+        FROM [Master_Gate] mg
+        LEFT JOIN [Data_Status_Gate] dsg ON dsg.[Gate_ID] = mg.[Gate_ID]
+        LEFT JOIN [Master_User] mu ON dsg.[User_ID] = mu.[User_ID] AND mu.[Agency_ID] = mg.[Agency_ID]
+        WHERE mg.[Agency_ID] = @agencyId
     `;
 
         let countQuery = `
         SELECT COUNT(*) as total
-        FROM [Data_Status_Gate] dsg
-        INNER JOIN [Master_Gate] mg ON dsg.[Gate_ID] = mg.[Gate_ID]
-        INNER JOIN [Master_User] mu ON dsg.[User_ID] = mu.[User_ID]
-        INNER JOIN [Master_User_Type] mut ON mu.[User_Type] = mut.[User_Type]
-        WHERE dsg.[Agency_ID] = @agencyId
-        AND mu.[Agency_ID] = @agencyId
+        FROM [Master_Gate] mg
+        LEFT JOIN [Data_Status_Gate] dsg ON dsg.[Gate_ID] = mg.[Gate_ID]
+        WHERE mg.[Agency_ID] = @agencyId
     `;
 
         request.input("agencyId", agencyId);
@@ -1521,14 +1515,24 @@ const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
     }
     const request = pool.request();
     request.input("agencyId", agencyId);
-    request.input("startDate", typeof startDate === "string" ? new Date(startDate) : startDate);
-    request.input("endDate", typeof endDate === "string" ? new Date(endDate) : endDate);
+    request.input(
+        "startDate",
+        typeof startDate === "string" ? new Date(startDate) : startDate
+    );
+    request.input(
+        "endDate",
+        typeof endDate === "string" ? new Date(endDate) : endDate
+    );
 
-    let dateFilterEntry = "a.Entry_Gate_DTM >= @startDate AND a.Entry_Gate_DTM <= @endDate";
-    let dateFilterEntryNoAlias = "Entry_Gate_DTM >= @startDate AND Entry_Gate_DTM <= @endDate";
-    
-    let dateFilterExit = "a.Exit_Gate_DTM >= @startDate AND a.Exit_Gate_DTM <= @endDate";
-    let dateFilterExitNoAlias = "Exit_Gate_DTM >= @startDate AND Exit_Gate_DTM <= @endDate";
+    let dateFilterEntry =
+        "a.Entry_Gate_DTM >= @startDate AND a.Entry_Gate_DTM <= @endDate";
+    let dateFilterEntryNoAlias =
+        "Entry_Gate_DTM >= @startDate AND Entry_Gate_DTM <= @endDate";
+
+    let dateFilterExit =
+        "a.Exit_Gate_DTM >= @startDate AND a.Exit_Gate_DTM <= @endDate";
+    let dateFilterExitNoAlias =
+        "Exit_Gate_DTM >= @startDate AND Exit_Gate_DTM <= @endDate";
 
     let weekFilterEntry =
         "a.Entry_Gate_DTM >= DATEADD(day, -6, CAST(@endDate AS DATE)) AND a.Entry_Gate_DTM <= @endDate";
@@ -1545,8 +1549,8 @@ const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
     const batchQuery = `
         -- 1. Today's stats
         SELECT 
-            (SELECT COUNT(*) FROM [Data_Transaction] WHERE Agency_ID = @agencyId AND ${dateFilterEntryNoAlias}) as totalTransactions,
-            (SELECT ISNULL(SUM(Total_Amount), 0) FROM [Data_Transaction] WHERE Agency_ID = @agencyId AND ${dateFilterExitNoAlias}) as totalRevenue;
+            (SELECT COUNT(*) FROM [Data_Transaction] WHERE Agency_ID = @agencyId AND Vehicle_No != '--' AND ${dateFilterEntryNoAlias}) as totalTransactions,
+            (SELECT ISNULL(SUM(Total_Amount), 0) FROM [Data_Transaction] WHERE Agency_ID = @agencyId AND Vehicle_No != '--' AND ${dateFilterExitNoAlias}) as totalRevenue;
 
         -- 2. Active gates count
         SELECT COUNT(*) as activeGates
@@ -1572,6 +1576,7 @@ const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
             COUNT(*) as transactions
         FROM [Data_Transaction]
         WHERE Agency_ID = @agencyId
+        AND Vehicle_No != '--'
         AND ${weekFilterEntryNoAlias}
         GROUP BY CAST(Entry_Gate_DTM AS DATE);
 
@@ -1581,6 +1586,7 @@ const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
             ISNULL(SUM(Total_Amount), 0) as revenue
         FROM [Data_Transaction]
         WHERE Agency_ID = @agencyId
+        AND Vehicle_No != '--'
         AND ${weekFilterExitNoAlias}
         GROUP BY CAST(Exit_Gate_DTM AS DATE);
 
@@ -1595,6 +1601,7 @@ const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
         FROM [Data_Transaction] a
         LEFT JOIN [Master_Vehicle] b ON a.Vehicle_ID = b.Vehicle_ID AND a.Agency_ID = b.Agency_ID
         WHERE a.Agency_ID = @agencyId
+        AND a.[Vehicle_No] != '--'
         ${recentFilter}
         ORDER BY a.Entry_Gate_DTM DESC;
 
@@ -1676,7 +1683,10 @@ const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
     });
 
     // Build the last 7 days map in JS
-    const weeklyStatsMap = new Map<string, { date: string; transactions: number; revenue: number }>();
+    const weeklyStatsMap = new Map<
+        string,
+        { date: string; transactions: number; revenue: number }
+    >();
     const localEndDate = new Date(endDate!);
     for (let i = 6; i >= 0; i--) {
         const d = new Date(localEndDate.getTime());
@@ -1689,7 +1699,7 @@ const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
         weeklyStatsMap.set(dateStr, {
             date: utcDateStr,
             transactions: 0,
-            revenue: 0
+            revenue: 0,
         });
     }
 
@@ -1745,6 +1755,159 @@ const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
     );
 });
 
+const getManualOpenReport = asyncHandler(
+    async (req: Request, res: Response) => {
+        const {
+            entryChecked,
+            exitChecked,
+            entryFromDate: rawEntryFromDate,
+            entryToDate: rawEntryToDate,
+            entryGate,
+            exitGate,
+            page = 1,
+            limit = 10,
+            agencyId = 1,
+            sortBy = "Entry_Gate_DTM",
+            sortOrder = "DESC",
+        } = req.query;
+
+        const isEntry = entryChecked === "true";
+        const isExit = exitChecked === "true";
+
+        const entryFromDate = helperFunctions.parseToLocalSQLDate(
+            rawEntryFromDate as string
+        );
+        const entryToDate = helperFunctions.parseToLocalSQLDate(
+            rawEntryToDate as string
+        );
+
+        const pool = await poolPromise;
+        const request = pool.request();
+
+        let filterClause = `
+            WHERE a.Agency_ID = @agencyId
+              AND a.Vehicle_No = '--'
+              AND a.Transaction_Type = 'manual open'
+        `;
+
+        request.input("agencyId", agencyId);
+
+        if (isEntry && !isExit) {
+            filterClause += ` AND a.Direction = 0`;
+        } else if (isExit && !isEntry) {
+            filterClause += ` AND a.Direction = 1`;
+        }
+
+        if (entryFromDate) {
+            filterClause += ` AND (CASE WHEN a.Direction = 1 THEN a.Exit_Gate_DTM ELSE a.Entry_Gate_DTM END) >= @entryFromDate`;
+            request.input("entryFromDate", entryFromDate);
+        }
+        if (entryToDate) {
+            filterClause += ` AND (CASE WHEN a.Direction = 1 THEN a.Exit_Gate_DTM ELSE a.Entry_Gate_DTM END) <= @entryToDate`;
+            request.input("entryToDate", entryToDate);
+        }
+
+        if (entryGate) {
+            filterClause += ` AND a.Entry_Gate_ID = @entryGate`;
+            request.input("entryGate", entryGate);
+        }
+
+        if (exitGate) {
+            filterClause += ` AND a.Exit_Gate_ID = @exitGate`;
+            request.input("exitGate", exitGate);
+        }
+
+        let query = `
+        SELECT 
+            a.[SrNo],
+            a.[SQL_DTM],
+            a.[Agency_ID],
+            a.[Transaction_ID],
+            a.[Direction],
+            a.[Vehicle_ID],
+            a.[Vehicle_No],
+            a.[Mobile_No],
+            a.[Card_SN],
+            a.[Entry_Gate_ID],
+            a.[Entry_Gate_UID],
+            a.[Entry_Gate_DTM],
+            a.[Exit_Gate_ID],
+            a.[Exit_Gate_UID],
+            a.[Exit_Gate_DTM],
+            a.[Parking_Time],
+            a.[Parking_Amount],
+            a.[Total_Amount],
+            a.[Transaction_Type],
+            a.[Remark],
+            eu.[User_Name] AS Entry_User,
+            xu.[User_Name] AS Exit_User,
+            eg.[Gate_Name] AS Entry_Gate_Name,
+            xg.[Gate_Name] AS Exit_Gate_Name
+        FROM [Data_Transaction] a
+        LEFT JOIN [Master_Gate] eg ON a.Entry_Gate_ID = eg.Gate_ID AND a.Agency_ID = eg.Agency_ID
+        LEFT JOIN [Master_Gate] xg ON a.Exit_Gate_ID = xg.Gate_ID AND a.Agency_ID = xg.Agency_ID
+        LEFT JOIN [Master_User] eu ON a.Entry_Gate_UID = eu.User_ID AND a.Agency_ID = eu.Agency_ID
+        LEFT JOIN [Master_User] xu ON a.Exit_Gate_UID = xu.User_ID AND a.Agency_ID = xu.Agency_ID
+        ${filterClause}
+        `;
+
+        let countQuery = `
+        SELECT COUNT(*) as total
+        FROM [Data_Transaction] a
+        ${filterClause}
+        `;
+
+        const pageNum = parseInt(page as string, 10) || 1;
+        const limitNum = parseInt(limit as string, 10) || 10;
+        const offset = (pageNum - 1) * limitNum;
+
+        const sortableColumns: { [key: string]: string } = {
+            Transaction_ID: "a.Transaction_ID",
+            Entry_Gate_DTM: "a.Entry_Gate_DTM",
+            Exit_Gate_DTM: "a.Exit_Gate_DTM",
+        };
+
+        const validatedSortBy =
+            sortableColumns[sortBy as string] || "a.SQL_DTM";
+        const validatedSortOrder =
+            (sortOrder as string)?.toUpperCase() === "ASC" ? "ASC" : "DESC";
+
+        query += ` ORDER BY ${validatedSortBy} ${validatedSortOrder} OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY;`;
+
+        request.input("offset", offset);
+        request.input("limit", limitNum);
+
+        const countRequest = pool.request();
+        countRequest.input("agencyId", agencyId);
+        if (entryFromDate) countRequest.input("entryFromDate", entryFromDate);
+        if (entryToDate) countRequest.input("entryToDate", entryToDate);
+        if (entryGate) countRequest.input("entryGate", entryGate);
+        if (exitGate) countRequest.input("exitGate", exitGate);
+
+        const [dataResult, countResult] = await Promise.all([
+            request.query(query),
+            countRequest.query(countQuery),
+        ]);
+
+        const total = countResult.recordset[0].total;
+        const totalPages = Math.ceil(total / limitNum);
+
+        new ApiResponse(
+            200,
+            {
+                data: dataResult.recordset,
+                pagination: {
+                    currentPage: pageNum,
+                    totalPages,
+                    totalItems: total,
+                    itemsPerPage: limitNum,
+                },
+            },
+            "Manual open report fetched successfully"
+        ).send(res);
+    }
+);
+
 export {
     getTransactionReport,
     getVehicleInfoReport,
@@ -1755,4 +1918,5 @@ export {
     getGateUserReport,
     getComputerUserReport,
     getDashboardStats,
+    getManualOpenReport,
 };

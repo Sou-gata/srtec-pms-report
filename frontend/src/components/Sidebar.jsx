@@ -17,6 +17,7 @@ import {
     ShieldCheck,
     X,
 } from "lucide-react";
+import { LuDoorOpen } from "react-icons/lu";
 import { useLocation, useNavigate } from "react-router";
 import { useContext } from "react";
 import { Context } from "../utils/Context";
@@ -51,6 +52,11 @@ const menuItems = [
                         label: "Transaction Info",
                         path: "/reports/transaction-info",
                         icon: Info,
+                    },
+                    {
+                        label: "Manual Opens",
+                        path: "/reports/manual-opens",
+                        icon: LuDoorOpen,
                     },
                     {
                         label: "Exit pending",
@@ -94,11 +100,11 @@ const menuItems = [
                         path: "/reports/gate-user",
                         icon: User,
                     },
-                    {
-                        label: "Computer User",
-                        path: "/reports/computer-user",
-                        icon: Monitor,
-                    },
+                    // {
+                    //     label: "Computer User",
+                    //     path: "/reports/computer-user",
+                    //     icon: Monitor,
+                    // },
                 ],
             },
         ],

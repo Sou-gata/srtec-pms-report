@@ -13,8 +13,15 @@ const GateStatus = () => {
     const [data, setData] = useState([]);
     const [tableData, setTableData] = useState([]);
     const [totalPages, setTotalPages] = useState(1);
-    const [loading, setLoading] = useState({ table: false, print: false });
-    const [sortConfig, setSortConfig] = useState({ key: "Status_DTM", direction: "desc" });
+    const [loading, setLoading] = useState({
+        table: false,
+        print: false,
+        excel: false,
+    });
+    const [sortConfig, setSortConfig] = useState({
+        key: "Status_DTM",
+        direction: "desc",
+    });
 
     const fetchGateStatus = useCallback(async () => {
         setLoading((prev) => ({ ...prev, table: true }));
@@ -27,7 +34,9 @@ const GateStatus = () => {
                 sortOrder: sortConfig.direction,
             };
 
-            const response = await apiService.get("/reports/gate-status", { params });
+            const response = await apiService.get("/reports/gate-status", {
+                params,
+            });
             if (response?.success) {
                 setData(response.data.data);
                 setTotalPages(response.data.pagination.totalPages);
@@ -61,7 +70,7 @@ const GateStatus = () => {
             return {
                 ...d,
                 SrNo: rowsPerPage * (currentPage - 1) + (i + 1),
-                Status_DTM: formatTimestamp(d.Status_DTM),
+                Status_DTM: d.Status_DTM ? formatTimestamp(d.Status_DTM) : "--",
                 Status: d.Gate_IsActive ? (
                     <p className="text-green-600 font-semibold">ACTIVE</p>
                 ) : (
@@ -81,6 +90,54 @@ const GateStatus = () => {
         setCurrentPage(page);
     };
 
+    const handlePrint = async (visibleColumns) => {
+        setLoading((prev) => ({ ...prev, print: true }));
+        try {
+            const params = {
+                agencyId: user?.Agency_ID || 1,
+                sortBy: sortConfig.key,
+                sortOrder: sortConfig.direction,
+                visibleColumns: visibleColumns.join(","),
+            };
+
+            await apiService.downloadFile(
+                "/pdf/gate-status",
+                "Gate_Status_Report.pdf",
+                { params }
+            );
+            toaster("success", "PDF report downloaded successfully");
+        } catch (error) {
+            console.error("Error downloading PDF:", error);
+            toaster("error", "Failed to download PDF report");
+        } finally {
+            setLoading((prev) => ({ ...prev, print: false }));
+        }
+    };
+
+    const handleExcel = async (visibleColumns) => {
+        setLoading((prev) => ({ ...prev, excel: true }));
+        try {
+            const params = {
+                agencyId: user?.Agency_ID || 1,
+                sortBy: sortConfig.key,
+                sortOrder: sortConfig.direction,
+                visibleColumns: visibleColumns.join(","),
+            };
+
+            await apiService.downloadFile(
+                "/excel/gate-status",
+                "Gate_Status_Report.xlsx",
+                { params }
+            );
+            toaster("success", "Excel report downloaded successfully");
+        } catch (error) {
+            console.error("Error downloading Excel:", error);
+            toaster("error", "Failed to download Excel report");
+        } finally {
+            setLoading((prev) => ({ ...prev, excel: false }));
+        }
+    };
+
     return (
         <div className="p-1 flex flex-col">
             <div className="flex items-center w-full h-full justify-center gap-4 mt-4 mb-1 ms-2">
@@ -96,7 +153,10 @@ const GateStatus = () => {
                     totalPages={totalPages}
                     onSort={handleSort}
                     onPageChange={handlePageChange}
+                    onPrintClick={handlePrint}
                     isPrintLoading={loading.print}
+                    onExcelClick={handleExcel}
+                    isExcelLoading={loading.excel}
                     rowsPerPage={rowsPerPage}
                     onRowsPerPageChange={(val) => {
                         setRowsPerPage("GateStatus", val);

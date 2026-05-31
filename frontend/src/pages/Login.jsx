@@ -185,14 +185,14 @@ const Login = () => {
                     <div className="absolute inset-0 bg-linear-to-br from-white/10 to-transparent opacity-50 pointer-events-none"></div>
                     <div className="text-center mb-10 relative z-10">
                         <motion.div
-                            initial={{ scale: 0.5, opacity: 0, rotate: -20 }}
-                            animate={{ scale: 1, opacity: 1, rotate: 0 }}
+                            initial={{ scale: 0.45, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
                             transition={{
                                 delay: 0.2,
                                 type: "spring",
                                 stiffness: 200,
                             }}
-                            className="w-36 p-2 flex items-center justify-center mx-auto mb-6 scale-100 group-hover:scale-105 transition-transform duration-500"
+                            className="w-52.5 p-2 flex items-center justify-center mx-auto scale-100 group-hover:scale-105 transition-transform duration-500"
                         >
                             <img src={logo} alt="Logo" />
                         </motion.div>

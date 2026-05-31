@@ -26,6 +26,7 @@ const TransactionFilter = ({
     showTransactionTypeCheckboxes = true,
     showEntryCheckbox = true,
     showExitCheckbox = true,
+    showOperator = true,
 }) => {
     const { users, vehicles, gates, computers } = useContext(Context);
     const [isOpen, setIsOpen] = useState(true);
@@ -289,32 +290,34 @@ const TransactionFilter = ({
                                         </div>
                                     )}
 
-                                    <div className="flex flex-col gap-1.5">
-                                        <label className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground ml-1">
-                                            Operator
-                                        </label>
-                                        <Select
-                                            value={value.operator}
-                                            onValueChange={(val) =>
-                                                handleInputChange("operator", val)
-                                            }
-                                        >
-                                            <SelectTrigger className="h-9 bg-background rounded-sm w-full max-w-full">
-                                                <SelectValue placeholder="Select Operator" />
-                                            </SelectTrigger>
-                                            <SelectContent className="rounded-sm p-1">
-                                                {users?.map((user) => (
-                                                    <SelectItem
-                                                        className="rounded-sm"
-                                                        key={user.User_ID}
-                                                        value={user.User_ID.toString()}
-                                                    >
-                                                        {user.User_Name}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
+                                    {showOperator && (
+                                        <div className="flex flex-col gap-1.5">
+                                            <label className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground ml-1">
+                                                Operator
+                                            </label>
+                                            <Select
+                                                value={value.operator}
+                                                onValueChange={(val) =>
+                                                    handleInputChange("operator", val)
+                                                }
+                                            >
+                                                <SelectTrigger className="h-9 bg-background rounded-sm w-full max-w-full">
+                                                    <SelectValue placeholder="Select Operator" />
+                                                </SelectTrigger>
+                                                <SelectContent className="rounded-sm p-1">
+                                                    {users?.map((user) => (
+                                                        <SelectItem
+                                                            className="rounded-sm"
+                                                            key={user.User_ID}
+                                                            value={user.User_ID.toString()}
+                                                        >
+                                                            {user.User_Name}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                    )}
                                 </div>
                                 {(showVehicleNo || showTicketNo) && (
                                     <div className="flex-1 flex flex-col gap-3">

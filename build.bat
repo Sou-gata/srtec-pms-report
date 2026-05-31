@@ -11,29 +11,29 @@ set DIST_DIR=%ROOT_DIR%dist
 set FRONTEND_DIR=%ROOT_DIR%frontend
 set BACKEND_DIR=%ROOT_DIR%backend
 
-echo [1/5] Cleaning dist directory...
+echo [1/6] Cleaning dist directory...
 if exist "%DIST_DIR%" rd /s /q "%DIST_DIR%"
 mkdir "%DIST_DIR%"
 mkdir "%DIST_DIR%\backend"
 mkdir "%DIST_DIR%\public"
 
-echo [2/5] Building Frontend...
+echo [2/6] Building Frontend...
 cd /d "%FRONTEND_DIR%"
-call npm.cmd run build
+call npm.cmd run build >>nul 2>&1
 if %ERRORLEVEL% neq 0 (
     echo Frontend build failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [3/5] Building Backend (Webpack)...
+echo [3/6] Building Backend (Webpack)...
 cd /d "%BACKEND_DIR%"
-call npm.cmd run webpack-build
+call npm.cmd run webpack-build >>nul 2>&1
 if %ERRORLEVEL% neq 0 (
     echo Backend build failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [4/5] Copying files to dist...
+echo [4/6] Copying files to dist...
 xcopy /s /e /y "%FRONTEND_DIR%\dist" "%DIST_DIR%\public">nul
 copy "%BACKEND_DIR%\dist\server.js" "%DIST_DIR%\backend\server.js">nul
 if exist "%BACKEND_DIR%\.env" (
@@ -50,9 +50,9 @@ xcopy /s /e /y "%BACKEND_DIR%\src\templates" "%DIST_DIR%\templates">nul
 
 @REM echo [5/5] Installing production dependencies for backend...
 @REM cd /d "%DIST_DIR%\backend"
-@REM call npm.cmd install --production
+@REM call npm install --production
 
-echo [5/5] Creating start.bat in dist...
+echo [5/6] Creating start.bat in dist...
 
 :: Try to find PORT in .env
 set PORT=3000
@@ -80,12 +80,16 @@ echo taskkill /f /fi "windowtitle eq PMS Backend" /t
 ) > "%DIST_DIR%\start.bat"
 
 cd /d "%ROOT_DIR%"
+echo [6/6] Cleaning temp files...
+cd frontend
+rd /s /q dist
+cd ..
+cd backend
+rd /s /q dist
+cd ..
 echo.
 echo ==========================================
 echo    Build Successful! 
 echo    Location: %DIST_DIR%
 echo    Run start.bat inside dist to launch.
 echo ==========================================
-echo\
-echo\
-echo\

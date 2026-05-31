@@ -19,7 +19,10 @@ class ApiErrorResponse extends ApiResponse {
             success: this.success,
             message: this.message,
             data: this.data,
-            ...(this.sessionExpired !== undefined && { sessionExpired: this.sessionExpired }),
+            ...(this.sessionExpired !== undefined && { 
+                sessionExpired: this.sessionExpired,
+                seassonExpired: this.sessionExpired
+            }),
         });
     }
 }

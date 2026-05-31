@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Computer Status Report</title>
+    <style>
+        @page {
+            size: A4 landscape;
+            margin: 10mm;
+        }
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 10px;
+            margin: 0;
+            padding: 0;
+            color: #000;
+        }
+        .header-section {
+            text-align: center;
+            margin-bottom: 5px;
+        }
+        .agency-name {
+            color: #008000;
+            font-size: 16px;
+            font-weight: bold;
+            text-decoration: underline;
+            margin: 0;
+            padding: 0;
+        }
+        .agency-details {
+            font-size: 10px;
+            margin: 2px 0;
+        }
+        .report-title {
+            background-color: #e0e0e0;
+            text-align: center;
+            font-weight: bold;
+            padding: 4px;
+            border: 1px solid #000;
+            margin-bottom: 5px;
+            font-size: 11px;
+        }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 9px;
+            margin-top: 10px;
+        }
+        .data-table th, .data-table td {
+            border: 1px solid #000;
+            padding: 4px;
+            text-align: center;
+        }
+        .data-table thead {
+            display: table-header-group;
+        }
+        .data-table th {
+            background-color: #e0e0e0;
+            font-weight: bold;
+            vertical-align: middle;
+        }
+        .status-active {
+            color: #16a34a;
+            font-weight: bold;
+        }
+        .status-inactive {
+            color: #dc2626;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <% 
+        const showCol = (key) => !visibleCols || visibleCols.includes(key);
+        
+        let totalCols = 0;
+        const colList = ['SrNo', 'Status_DTM', 'User_Name', 'Computer_Code', 'Computer_SN', 'Computer_App_Version', 'Status'];
+        colList.forEach(k => { if(showCol(k)) totalCols++; });
+    %>
+
+    <div class="header-section">
+        <h1 class="agency-name"><%= agency.Agency_Name || 'SAI SULPHONET PVT LTD' %></h1>
+        <div class="agency-details"><%= agency.Agency_Address || 'Kolkata' %></div>
+        <div class="agency-details">Phone : <%= agency.Agency_Phone_No || '' %>, Fax : <%= agency.Agency_Fax || '' %>,</div>
+        <div class="agency-details">Email : <%= agency.Agency_Email || '' %>, Web: <%= agency.Agency_Website || '' %></div>
+    </div>
+
+    <div class="report-title">
+        REPORT - COMPUTER STATUS @ <%= generatedAt %>
+    </div>
+
+    <table class="data-table">
+        <thead>
+            <tr>
+                <% if(showCol('SrNo')) { %><th style="width: 5%;">SR.</th><% } %>
+                <% if(showCol('Status_DTM')) { %><th style="width: 18%;">STATUS DATE / TIME</th><% } %>
+                <% if(showCol('User_Name')) { %><th style="width: 18%;">USER</th><% } %>
+                <% if(showCol('Computer_Code')) { %><th style="width: 12%;">CODE</th><% } %>
+                <% if(showCol('Computer_SN')) { %><th style="width: 18%;">COMPUTER S/N</th><% } %>
+                <% if(showCol('Computer_App_Version')) { %><th style="width: 15%;">APP. VERSION</th><% } %>
+                <% if(showCol('Status')) { %><th style="width: 14%;">STATUS</th><% } %>
+            </tr>
+        </thead>
+        <tbody>
+            <% data.forEach((row, index) => { %>
+                <tr>
+                    <% if(showCol('SrNo')) { %><td><%= index + 1 %></td><% } %>
+                    <% if(showCol('Status_DTM')) { %><td><%= row.Status_DTM ? new Date(row.Status_DTM).toLocaleString('en-GB', { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).replace(',', '') : '--' %></td><% } %>
+                    <% if(showCol('User_Name')) { %><td><%= row.User_Name || '--' %></td><% } %>
+                    <% if(showCol('Computer_Code')) { %><td><%= row.Computer_Code || '--' %></td><% } %>
+                    <% if(showCol('Computer_SN')) { %><td><%= row.Computer_SN || '--' %></td><% } %>
+                    <% if(showCol('Computer_App_Version')) { %><td><%= row.Computer_App_Version || '--' %></td><% } %>
+                    <% if(showCol('Status')) { %>
+                        <td>
+                            <% if(row.Computer_IsActive) { %>
+                                <span class="status-active">ACTIVE</span>
+                            <% } else { %>
+                                <span class="status-inactive">INACTIVE</span>
+                            <% } %>
+                        </td>
+                    <% } %>
+                </tr>
+            <% }); %>
+            
+            <% if (data.length === 0) { %>
+                <tr>
+                    <td colspan="<%= totalCols %>">No data available</td>
+                </tr>
+            <% } %>
+        </tbody>
+    </table>
+
+</body>
+</html>

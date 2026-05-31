@@ -1078,3 +1078,732 @@ export const generateGateWiseCollectionExcel = asyncHandler(async (req: Request,
 
     await sendWorkbook(res, workbook, `Gate_Wise_Collection_Report_${helperFunctions.getcurrentTimeStamp()}.xlsx`);
 });
+
+export const generateManualOpenExcel = asyncHandler(async (req: Request, res: Response) => {
+    const {
+        entryChecked,
+        exitChecked,
+        entryFromDate: rawEntryFromDate,
+        entryToDate: rawEntryToDate,
+        entryGate,
+        exitGate,
+        agencyId = 1,
+        sortBy = "Entry_Gate_DTM",
+        sortOrder = "DESC",
+        visibleColumns,
+    } = req.query;
+
+    const isEntry = entryChecked === "true";
+    const isExit = exitChecked === "true";
+
+    const entryFromDate = helperFunctions.parseToLocalSQLDate(rawEntryFromDate as string);
+    const entryToDate = helperFunctions.parseToLocalSQLDate(rawEntryToDate as string);
+
+    const visibleCols = typeof visibleColumns === "string" ? visibleColumns.split(",") : null;
+    const pool = await poolPromise;
+
+    // 1. Fetch Agency Details
+    const agencyResult = await pool.request().input("agencyId", agencyId).query(`
+            SELECT Agency_Name, Agency_Address, Agency_Phone_No, Agency_Email, Agency_Website
+            FROM Master_Agency 
+            WHERE SrNo = @agencyId OR Agency_ID = @agencyId
+        `);
+    const agency = agencyResult.recordset[0] || {};
+
+    // 2. Fetch Transactions Data
+    const request = pool.request();
+    let filterClause = `
+        WHERE a.Agency_ID = @agencyId
+          AND a.Vehicle_No = '--'
+          AND a.Transaction_Type = 'manual open'
+    `;
+
+    request.input("agencyId", agencyId);
+
+    if (isEntry && !isExit) {
+        filterClause += ` AND a.Direction = 0`;
+    } else if (isExit && !isEntry) {
+        filterClause += ` AND a.Direction = 1`;
+    }
+
+    if (entryFromDate) {
+        filterClause += ` AND (CASE WHEN a.Direction = 1 THEN a.Exit_Gate_DTM ELSE a.Entry_Gate_DTM END) >= @entryFromDate`;
+        request.input("entryFromDate", entryFromDate);
+    }
+    if (entryToDate) {
+        filterClause += ` AND (CASE WHEN a.Direction = 1 THEN a.Exit_Gate_DTM ELSE a.Entry_Gate_DTM END) <= @entryToDate`;
+        request.input("entryToDate", entryToDate);
+    }
+
+    if (entryGate) {
+        filterClause += ` AND a.Entry_Gate_ID = @entryGate`;
+        request.input("entryGate", entryGate);
+    }
+
+    if (exitGate) {
+        filterClause += ` AND a.Exit_Gate_ID = @exitGate`;
+        request.input("exitGate", exitGate);
+    }
+
+    let query = `
+    SELECT 
+        a.[SrNo],
+        a.[SQL_DTM],
+        a.[Agency_ID],
+        a.[Transaction_ID],
+        a.[Direction],
+        a.[Vehicle_ID],
+        a.[Vehicle_No],
+        a.[Mobile_No],
+        a.[Card_SN],
+        a.[Entry_Gate_ID],
+        a.[Entry_Gate_UID],
+        a.[Entry_Gate_DTM],
+        a.[Exit_Gate_ID],
+        a.[Exit_Gate_UID],
+        a.[Exit_Gate_DTM],
+        a.[Parking_Time],
+        a.[Parking_Amount],
+        a.[Total_Amount],
+        a.[Transaction_Type],
+        a.[Remark],
+        eu.[User_Name] AS Entry_User,
+        xu.[User_Name] AS Exit_User,
+        eg.[Gate_Name] AS Entry_Gate_Name,
+        xg.[Gate_Name] AS Exit_Gate_Name
+    FROM [Data_Transaction] a
+    LEFT JOIN [Master_Gate] eg ON a.Entry_Gate_ID = eg.Gate_ID AND a.Agency_ID = eg.Agency_ID
+    LEFT JOIN [Master_Gate] xg ON a.Exit_Gate_ID = xg.Gate_ID AND a.Agency_ID = xg.Agency_ID
+    LEFT JOIN [Master_User] eu ON a.Entry_Gate_UID = eu.User_ID AND a.Agency_ID = eu.Agency_ID
+    LEFT JOIN [Master_User] xu ON a.Exit_Gate_UID = xu.User_ID AND a.Agency_ID = xu.Agency_ID
+    ${filterClause}
+    `;
+
+    const sortableColumns: { [key: string]: string } = {
+        Transaction_ID: "a.Transaction_ID",
+        Entry_Gate_DTM: "a.Entry_Gate_DTM",
+        Exit_Gate_DTM: "a.Exit_Gate_DTM",
+    };
+
+    const validatedSortBy = sortableColumns[sortBy as string] || "a.SQL_DTM";
+    const validatedSortOrder = (sortOrder as string)?.toUpperCase() === "ASC" ? "ASC" : "DESC";
+    query += ` ORDER BY ${validatedSortBy} ${validatedSortOrder};`;
+
+    const dataResult = await request.query(query);
+    const transactions = dataResult.recordset;
+
+    // 3. Setup Workbook & Styles
+    const workbook = new ExcelJS.Workbook();
+    const ws = workbook.addWorksheet("Manual Opens");
+
+    const allColumns = [
+        { key: "SrNo", header: "SR.", width: 5 },
+        { key: "Transaction_ID", header: "TICKET NO.", width: 15 },
+        { key: "Entry_Gate_DTM", header: "ENTRY DATE / TIME", width: 20 },
+        { key: "Entry_Gate_Name", header: "ENTRY GATE", width: 15 },
+        { key: "Entry_User", header: "ENTRY USER", width: 15 },
+        { key: "Exit_Gate_DTM", header: "EXIT DATE / TIME", width: 20 },
+        { key: "Exit_Gate_Name", header: "EXIT GATE", width: 15 },
+        { key: "Exit_User", header: "EXIT USER", width: 15 },
+    ];
+
+    const showCol = (key: string) => !visibleCols || visibleCols.includes(key);
+    const activeCols = allColumns.filter(c => showCol(c.key));
+
+    applyBrandingHeader(ws, agency, activeCols.length);
+
+    const now = new Date();
+    const generatedAt = now.toLocaleString("en-GB", {
+        weekday: "long", day: "numeric", month: "long", year: "numeric",
+        hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+    }).replace(",", " -");
+
+    applyReportTitle(ws, "MANUAL OPENS", generatedAt, activeCols.length);
+
+    const filters = {
+        fromDate: entryFromDate ? helperFunctions.formatDateTime(entryFromDate) : "ALL",
+        toDate: entryToDate ? helperFunctions.formatDateTime(entryToDate) : "ALL",
+        entryGate: entryGate ? `Gate ${entryGate}` : "ALL",
+        exitGate: exitGate ? `Gate ${exitGate}` : "ALL",
+        transactionType: (isEntry && isExit) ? "Entry & Exit" : isEntry ? "Entry Only" : isExit ? "Exit Only" : "ALL",
+    };
+    applyFilters(ws, filters);
+
+    // 4. Write Data Table Headers
+    const headerRowIdx = 12;
+    ws.getRow(headerRowIdx).height = 25;
+    activeCols.forEach((col, cIdx) => {
+        const cell = ws.getCell(headerRowIdx, cIdx + 1);
+        cell.value = col.header;
+        styleCell(cell, "Times New Roman", 9, true, { horizontal: "center", vertical: "middle" }, "E0E0E0");
+        ws.getColumn(cIdx + 1).width = col.width;
+    });
+
+    // 5. Write Data Rows
+    let dataRowIdx = 13;
+
+    transactions.forEach((tx: any, index: number) => {
+        ws.getRow(dataRowIdx).height = 18;
+        let activeColIdx = 1;
+
+        const hasEntry = !!tx.Entry_Gate_DTM;
+        const hasExit = !!tx.Exit_Gate_DTM;
+        const showEntry = !(hasEntry && hasExit);
+
+        activeCols.forEach(col => {
+            const cell = ws.getCell(dataRowIdx, activeColIdx);
+            let val: any = "";
+            let alignment: Partial<ExcelJS.Alignment> = { horizontal: "center", vertical: "middle" };
+
+            if (col.key === "SrNo") {
+                val = index + 1;
+            } else if (col.key === "Transaction_ID") {
+                val = tx.Transaction_ID;
+            } else if (col.key === "Entry_Gate_DTM") {
+                val = (showEntry && tx.Entry_Gate_DTM) ? helperFunctions.formatDateTime(tx.Entry_Gate_DTM) : "--";
+            } else if (col.key === "Entry_Gate_Name") {
+                val = (showEntry && tx.Entry_Gate_Name) ? tx.Entry_Gate_Name : "--";
+            } else if (col.key === "Entry_User") {
+                val = (showEntry && tx.Entry_User) ? tx.Entry_User : "--";
+            } else if (col.key === "Exit_Gate_DTM") {
+                val = tx.Exit_Gate_DTM ? helperFunctions.formatDateTime(tx.Exit_Gate_DTM) : "--";
+            } else if (col.key === "Exit_Gate_Name") {
+                val = tx.Exit_Gate_Name || "--";
+            } else if (col.key === "Exit_User") {
+                val = tx.Exit_User || "--";
+            }
+
+            cell.value = val;
+            styleCell(cell, "Times New Roman", 9, false, alignment);
+            activeColIdx++;
+        });
+        dataRowIdx++;
+    });
+
+    if (transactions.length === 0) {
+        ws.mergeCells(dataRowIdx, 1, dataRowIdx, activeCols.length);
+        const emptyCell = ws.getCell(dataRowIdx, 1);
+        emptyCell.value = "No data available";
+        styleCell(emptyCell, "Times New Roman", 9, false, { horizontal: "center" });
+        dataRowIdx++;
+    }
+
+    await sendWorkbook(res, workbook, `Manual_Open_Report_${helperFunctions.getcurrentTimeStamp()}.xlsx`);
+});
+
+export const generateComputerUserExcel = asyncHandler(async (req: Request, res: Response) => {
+    const {
+        fromDate: rawFromDate,
+        toDate: rawToDate,
+        computer,
+        operator,
+        transactionType,
+        agencyId = 1,
+        sortBy = "LogIn_DTM",
+        sortOrder = "DESC",
+        visibleColumns,
+    } = req.query;
+
+    const fromDate = helperFunctions.parseToLocalSQLDate(rawFromDate as string);
+    const toDate = helperFunctions.parseToLocalSQLDate(rawToDate as string);
+
+    const visibleCols = typeof visibleColumns === "string" ? visibleColumns.split(",") : null;
+    const pool = await poolPromise;
+
+    // 1. Fetch Agency Details
+    const agencyResult = await pool.request().input("agencyId", agencyId).query(`
+            SELECT Agency_Name, Agency_Address, Agency_Phone_No, Agency_Email, Agency_Website
+            FROM Master_Agency 
+            WHERE SrNo = @agencyId OR Agency_ID = @agencyId
+        `);
+    const agency = agencyResult.recordset[0] || {};
+
+    // 2. Fetch Data
+    const request = pool.request();
+    request.input("agencyId", agencyId);
+
+    let query = `
+    SELECT 
+        lg.[SrNo],
+        lg.[Session_ID],
+        lg.[LogIn_DTM],
+        lg.[LogOut_DTM],
+        lg.[Agency_ID],
+        lg.[User_ID],
+        u.[User_Name],
+        u.[User_LoginID],
+        u.[User_Type],
+        lg.[Computer_ID],
+        mc.[Computer_Code],
+        mc.[Computer_SN],
+        lg.[Computer_App_Version],
+        mc.[IsActive],
+        CONVERT(VARCHAR(8), DATEADD(SECOND, DATEDIFF(SECOND, lg.[LogIn_DTM], ISNULL(lg.[LogOut_DTM], GETDATE())), 0), 108) AS Session_Duration
+    FROM [Data_Login_Computer] lg
+    INNER JOIN [Master_Computer] mc ON lg.Computer_ID = mc.Computer_ID AND lg.Agency_ID = mc.Agency_ID
+    LEFT JOIN [Master_User] u ON lg.User_ID = u.User_ID AND lg.Agency_ID = u.Agency_ID
+    WHERE lg.Agency_ID = @agencyId
+    `;
+
+    if (transactionType === "entry-only") {
+        if (fromDate) { query += ` AND lg.LogIn_DTM >= @fromDate`; request.input("fromDate", fromDate); }
+        if (toDate) { query += ` AND lg.LogIn_DTM <= @toDate`; request.input("toDate", toDate); }
+    } else if (transactionType === "exit-only") {
+        if (fromDate) { query += ` AND lg.LogOut_DTM >= @fromDate`; request.input("fromDate", fromDate); }
+        if (toDate) { query += ` AND lg.LogOut_DTM <= @toDate`; request.input("toDate", toDate); }
+    } else if (transactionType === "entry-exit") {
+        if (fromDate && toDate) {
+            query += ` AND ((lg.LogIn_DTM >= @fromDate AND lg.LogIn_DTM <= @toDate) OR (lg.LogOut_DTM >= @fromDate AND lg.LogOut_DTM <= @toDate))`;
+            request.input("fromDate", fromDate); request.input("toDate", toDate);
+        } else if (fromDate) {
+            query += ` AND (lg.LogIn_DTM >= @fromDate OR lg.LogOut_DTM >= @fromDate)`;
+            request.input("fromDate", fromDate);
+        } else if (toDate) {
+            query += ` AND (lg.LogIn_DTM <= @toDate OR lg.LogOut_DTM <= @toDate)`;
+            request.input("toDate", toDate);
+        }
+    } else {
+        if (fromDate) { query += ` AND lg.LogIn_DTM >= @fromDate`; request.input("fromDate", fromDate); }
+        if (toDate) { query += ` AND lg.LogIn_DTM <= @toDate`; request.input("toDate", toDate); }
+    }
+
+    if (computer) { query += ` AND lg.Computer_ID = @computer`; request.input("computer", computer); }
+    if (operator) { query += ` AND lg.User_ID = @operator`; request.input("operator", operator); }
+
+    const sortableColumns: { [key: string]: string } = {
+        LogIn_DTM: "lg.LogIn_DTM",
+        LogOut_DTM: "lg.LogOut_DTM",
+        User_Name: "u.User_Name",
+        Computer_Code: "mc.Computer_Code",
+        Computer_SN: "mc.Computer_SN",
+        Computer_App_Version: "lg.Computer_App_Version",
+    };
+
+    const validatedSortBy = sortableColumns[sortBy as string] || "lg.LogIn_DTM";
+    const validatedSortOrder = (sortOrder as string)?.toUpperCase() === "ASC" ? "ASC" : "DESC";
+    query += ` ORDER BY ${validatedSortBy} ${validatedSortOrder};`;
+
+    const dataResult = await request.query(query);
+    const transactions = dataResult.recordset;
+
+    // 3. Setup Workbook
+    const workbook = new ExcelJS.Workbook();
+    const ws = workbook.addWorksheet("Computer User Details");
+
+    const allColumns = [
+        { key: "SrNo", header: "SR.", width: 5 },
+        { key: "LogIn_DTM", header: "LOGIN DATE / TIME", width: 20 },
+        { key: "LogOut_DTM", header: "LOGOUT DATE / TIME", width: 20 },
+        { key: "Session_Duration", header: "SESSION DURATION", width: 15 },
+        { key: "User_Name", header: "USER / OPERATOR", width: 20 },
+        { key: "Computer_Code", header: "CODE", width: 12 },
+        { key: "Computer_SN", header: "COMPUTER S/N", width: 20 },
+        { key: "Computer_App_Version", header: "APP. VERSION", width: 15 },
+    ];
+
+    const showCol = (key: string) => !visibleCols || visibleCols.includes(key);
+    const activeCols = allColumns.filter(c => showCol(c.key));
+
+    applyBrandingHeader(ws, agency, activeCols.length);
+
+    const now = new Date();
+    const generatedAt = now.toLocaleString("en-GB", {
+        weekday: "long", day: "numeric", month: "long", year: "numeric",
+        hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+    }).replace(",", " -");
+
+    applyReportTitle(ws, "COMPUTER USER DETAIL", generatedAt, activeCols.length);
+
+    // Apply custom filters representation to excel filters table
+    const filters = {
+        fromDate: fromDate ? helperFunctions.formatDateTime(fromDate) : "ALL",
+        toDate: toDate ? helperFunctions.formatDateTime(toDate) : "ALL",
+        computer: computer ? `Computer ${computer}` : "ALL",
+        operator: operator ? `Operator ${operator}` : "ALL",
+    };
+    const mappedFilters = {
+        entryGate: computer ? `Computer ${computer}` : "ALL",
+        operator: operator || "ALL",
+        fromDate: filters.fromDate,
+        toDate: filters.toDate,
+    };
+    applyFilters(ws, mappedFilters);
+
+    // 4. Write Data Table Headers
+    const headerRowIdx = 12;
+    ws.getRow(headerRowIdx).height = 25;
+    activeCols.forEach((col, cIdx) => {
+        const cell = ws.getCell(headerRowIdx, cIdx + 1);
+        cell.value = col.header;
+        styleCell(cell, "Times New Roman", 9, true, { horizontal: "center", vertical: "middle" }, "E0E0E0");
+        ws.getColumn(cIdx + 1).width = col.width;
+    });
+
+    // 5. Write Data Rows
+    let dataRowIdx = 13;
+    transactions.forEach((tx: any, index: number) => {
+        ws.getRow(dataRowIdx).height = 18;
+        let activeColIdx = 1;
+
+        activeCols.forEach(col => {
+            const cell = ws.getCell(dataRowIdx, activeColIdx);
+            let val: any = "";
+
+            if (col.key === "SrNo") {
+                val = index + 1;
+            } else if (col.key === "LogIn_DTM") {
+                val = tx.LogIn_DTM ? helperFunctions.formatDateTime(tx.LogIn_DTM) : "--";
+            } else if (col.key === "LogOut_DTM") {
+                val = tx.LogOut_DTM ? helperFunctions.formatDateTime(tx.LogOut_DTM) : "--";
+            } else if (col.key === "Session_Duration") {
+                val = tx.Session_Duration || "00:00:00";
+            } else if (col.key === "User_Name") {
+                val = tx.User_Name || "--";
+            } else if (col.key === "Computer_Code") {
+                val = tx.Computer_Code || "--";
+            } else if (col.key === "Computer_SN") {
+                val = tx.Computer_SN || "--";
+            } else if (col.key === "Computer_App_Version") {
+                val = tx.Computer_App_Version || "--";
+            }
+
+            cell.value = val;
+            styleCell(cell, "Times New Roman", 9, false, centerAlign);
+            activeColIdx++;
+        });
+        dataRowIdx++;
+    });
+
+    if (transactions.length === 0) {
+        ws.mergeCells(dataRowIdx, 1, dataRowIdx, activeCols.length);
+        const emptyCell = ws.getCell(dataRowIdx, 1);
+        emptyCell.value = "No data available";
+        styleCell(emptyCell, "Times New Roman", 9, false, { horizontal: "center" });
+    }
+
+    await sendWorkbook(res, workbook, `Computer_User_Report_${helperFunctions.getcurrentTimeStamp()}.xlsx`);
+});
+
+export const generateComputerStatusExcel = asyncHandler(async (req: Request, res: Response) => {
+    const {
+        agencyId = 1,
+        sortBy = "Status_DTM",
+        sortOrder = "DESC",
+        visibleColumns,
+    } = req.query;
+
+    const visibleCols = typeof visibleColumns === "string" ? visibleColumns.split(",") : null;
+    const pool = await poolPromise;
+
+    // 1. Fetch Agency Details
+    const agencyResult = await pool.request().input("agencyId", agencyId).query(`
+            SELECT Agency_Name, Agency_Address, Agency_Phone_No, Agency_Email, Agency_Website
+            FROM Master_Agency 
+            WHERE SrNo = @agencyId OR Agency_ID = @agencyId
+        `);
+    const agency = agencyResult.recordset[0] || {};
+
+    // 2. Fetch Data
+    const request = pool.request();
+    request.input("agencyId", agencyId);
+
+    let query = `
+    SELECT 
+        ds.[SrNo],
+        ds.[Status_DTM],
+        ds.[Agency_ID],
+        ds.[User_ID],
+        ds.[Computer_SN],
+        ds.[Computer_App_Version],
+        mc.[Computer_ID],
+        mc.[Computer_Code],
+        mc.[IsActive] AS Computer_IsActive,
+        mu.[User_Name],
+        mu.[User_LoginID],
+        mut.[User_Rights]
+    FROM [Data_Status_Computer] ds
+    INNER JOIN [Master_Computer] mc ON ds.[Computer_SN] = mc.[Computer_SN]
+    INNER JOIN [Master_User] mu ON ds.[User_ID] = mu.[User_ID]
+    INNER JOIN [Master_User_Type] mut ON mu.[User_Type] = mut.[User_Type]
+    WHERE ds.[Agency_ID] = @agencyId
+    AND mu.[Agency_ID] = @agencyId
+    `;
+
+    const sortableColumns: { [key: string]: string } = {
+        Status_DTM: "ds.Status_DTM",
+        User_Name: "mu.User_Name",
+        Computer_Code: "mc.Computer_Code",
+        Computer_SN: "ds.Computer_SN",
+        Computer_App_Version: "ds.Computer_App_Version",
+        Computer_IsActive: "mc.IsActive",
+    };
+
+    const validatedSortBy = sortableColumns[sortBy as string] || "ds.Status_DTM";
+    const validatedSortOrder = (sortOrder as string)?.toUpperCase() === "ASC" ? "ASC" : "DESC";
+    query += ` ORDER BY ${validatedSortBy} ${validatedSortOrder};`;
+
+    const dataResult = await request.query(query);
+    const transactions = dataResult.recordset;
+
+    // 3. Setup Workbook
+    const workbook = new ExcelJS.Workbook();
+    const ws = workbook.addWorksheet("Computer Status");
+
+    const allColumns = [
+        { key: "SrNo", header: "SR.", width: 5 },
+        { key: "Status_DTM", header: "STATUS DATE / TIME", width: 20 },
+        { key: "User_Name", header: "USER", width: 20 },
+        { key: "Computer_Code", header: "CODE", width: 12 },
+        { key: "Computer_SN", header: "COMPUTER S/N", width: 20 },
+        { key: "Computer_App_Version", header: "APP. VERSION", width: 15 },
+        { key: "Status", header: "STATUS", width: 12 },
+    ];
+
+    const showCol = (key: string) => !visibleCols || visibleCols.includes(key);
+    const activeCols = allColumns.filter(c => showCol(c.key));
+
+    applyBrandingHeader(ws, agency, activeCols.length);
+
+    const now = new Date();
+    const generatedAt = now.toLocaleString("en-GB", {
+        weekday: "long", day: "numeric", month: "long", year: "numeric",
+        hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+    }).replace(",", " -");
+
+    applyReportTitle(ws, "COMPUTER STATUS REPORT", generatedAt, activeCols.length);
+
+    // Write empty / simple filters row
+    applyFilters(ws, { fromDate: "ALL", toDate: "ALL" });
+
+    // 4. Write Data Table Headers
+    const headerRowIdx = 12;
+    ws.getRow(headerRowIdx).height = 25;
+    activeCols.forEach((col, cIdx) => {
+        const cell = ws.getCell(headerRowIdx, cIdx + 1);
+        cell.value = col.header;
+        styleCell(cell, "Times New Roman", 9, true, { horizontal: "center", vertical: "middle" }, "E0E0E0");
+        ws.getColumn(cIdx + 1).width = col.width;
+    });
+
+    // 5. Write Data Rows
+    let dataRowIdx = 13;
+    transactions.forEach((tx: any, index: number) => {
+        ws.getRow(dataRowIdx).height = 18;
+        let activeColIdx = 1;
+
+        activeCols.forEach(col => {
+            const cell = ws.getCell(dataRowIdx, activeColIdx);
+            let val: any = "";
+
+            if (col.key === "SrNo") {
+                val = index + 1;
+            } else if (col.key === "Status_DTM") {
+                val = tx.Status_DTM ? helperFunctions.formatDateTime(tx.Status_DTM) : "--";
+            } else if (col.key === "User_Name") {
+                val = tx.User_Name || "--";
+            } else if (col.key === "Computer_Code") {
+                val = tx.Computer_Code || "--";
+            } else if (col.key === "Computer_SN") {
+                val = tx.Computer_SN || "--";
+            } else if (col.key === "Computer_App_Version") {
+                val = tx.Computer_App_Version || "--";
+            } else if (col.key === "Status") {
+                val = tx.Computer_IsActive ? "ACTIVE" : "INACTIVE";
+                cell.font = { name: "Times New Roman", size: 9, bold: true, color: { argb: tx.Computer_IsActive ? "008000" : "FF0000" } };
+            }
+
+            if (col.key !== "Status") {
+                styleCell(cell, "Times New Roman", 9, false, centerAlign);
+            } else {
+                cell.alignment = centerAlign;
+                cell.border = {
+                    top: { style: "thin" },
+                    left: { style: "thin" },
+                    bottom: { style: "thin" },
+                    right: { style: "thin" },
+                };
+            }
+            cell.value = val;
+            activeColIdx++;
+        });
+        dataRowIdx++;
+    });
+
+    if (transactions.length === 0) {
+        ws.mergeCells(dataRowIdx, 1, dataRowIdx, activeCols.length);
+        const emptyCell = ws.getCell(dataRowIdx, 1);
+        emptyCell.value = "No data available";
+        styleCell(emptyCell, "Times New Roman", 9, false, { horizontal: "center" });
+    }
+
+    await sendWorkbook(res, workbook, `Computer_Status_Report_${helperFunctions.getcurrentTimeStamp()}.xlsx`);
+});
+
+export const generateGateStatusExcel = asyncHandler(async (req: Request, res: Response) => {
+    const {
+        agencyId = 1,
+        sortBy = "Status_DTM",
+        sortOrder = "DESC",
+        visibleColumns,
+    } = req.query;
+
+    const visibleCols = typeof visibleColumns === "string" ? visibleColumns.split(",") : null;
+    const pool = await poolPromise;
+
+    // 1. Fetch Agency Details
+    const agencyResult = await pool.request().input("agencyId", agencyId).query(`
+            SELECT Agency_Name, Agency_Address, Agency_Phone_No, Agency_Email, Agency_Website
+            FROM Master_Agency 
+            WHERE SrNo = @agencyId OR Agency_ID = @agencyId
+        `);
+    const agency = agencyResult.recordset[0] || {};
+
+    // 2. Fetch Data
+    const request = pool.request();
+    request.input("agencyId", agencyId);
+
+    let query = `
+    SELECT 
+        dsg.[SrNo],
+        dsg.[Status_DTM],
+        dsg.[Agency_ID],
+        dsg.[User_ID],
+        dsg.[Gate_ID],
+        dsg.[Gate_App_Version],
+        dsg.[Gate_Direction],
+        dsg.[Pending_Count],
+        dsg.[Battery],
+        dsg.[Network],
+        mg.[Gate_Code],
+        mg.[Gate_Name],
+        mg.[Gate_SN],
+        mg.[Gate_Direction] AS MasterGate_Direction,
+        mg.[IsActive] AS Gate_IsActive,
+        mu.[User_Name],
+        mu.[User_LoginID],
+        mut.[User_Rights]
+    FROM [Master_Gate] mg
+    LEFT JOIN [Data_Status_Gate] dsg ON dsg.[Gate_ID] = mg.[Gate_ID]
+    LEFT JOIN [Master_User] mu ON dsg.[User_ID] = mu.[User_ID] AND mu.[Agency_ID] = mg.[Agency_ID]
+    LEFT JOIN [Master_User_Type] mut ON mu.[User_Type] = mut.[User_Type]
+    WHERE mg.[Agency_ID] = @agencyId
+    `;
+
+    const sortableColumns: { [key: string]: string } = {
+        Status_DTM: "dsg.Status_DTM",
+        User_Name: "mu.User_Name",
+        Gate_Code: "mg.Gate_Code",
+        Gate_Name: "mg.Gate_Name",
+        Gate_SN: "mg.Gate_SN",
+        Gate_App_Version: "dsg.Gate_App_Version",
+        Gate_Direction: "dsg.Gate_Direction",
+        Gate_IsActive: "mg.IsActive",
+    };
+
+    const validatedSortBy = sortableColumns[sortBy as string] || "dsg.Status_DTM";
+    const validatedSortOrder = (sortOrder as string)?.toUpperCase() === "ASC" ? "ASC" : "DESC";
+    query += ` ORDER BY ${validatedSortBy} ${validatedSortOrder};`;
+
+    const dataResult = await request.query(query);
+    const transactions = dataResult.recordset;
+
+    // 3. Setup Workbook
+    const workbook = new ExcelJS.Workbook();
+    const ws = workbook.addWorksheet("Gate Status");
+
+    const allColumns = [
+        { key: "SrNo", header: "SR.", width: 5 },
+        { key: "Status_DTM", header: "STATUS DATE / TIME", width: 20 },
+        { key: "User_Name", header: "USER / OPERATOR", width: 20 },
+        { key: "Gate_Code", header: "CODE", width: 12 },
+        { key: "Gate_Name", header: "GATE NAME", width: 15 },
+        { key: "Gate_Direction", header: "DIRECTION", width: 12 },
+        { key: "Gate_SN", header: "GATE S/N", width: 20 },
+        { key: "Gate_App_Version", header: "APP. VERSION", width: 15 },
+        { key: "Status", header: "STATUS", width: 12 },
+    ];
+
+    const showCol = (key: string) => !visibleCols || visibleCols.includes(key);
+    const activeCols = allColumns.filter(c => showCol(c.key));
+
+    applyBrandingHeader(ws, agency, activeCols.length);
+
+    const now = new Date();
+    const generatedAt = now.toLocaleString("en-GB", {
+        weekday: "long", day: "numeric", month: "long", year: "numeric",
+        hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+    }).replace(",", " -");
+
+    applyReportTitle(ws, "GATE STATUS REPORT", generatedAt, activeCols.length);
+
+    // Write empty / simple filters row
+    applyFilters(ws, { fromDate: "ALL", toDate: "ALL" });
+
+    // 4. Write Data Table Headers
+    const headerRowIdx = 12;
+    ws.getRow(headerRowIdx).height = 25;
+    activeCols.forEach((col, cIdx) => {
+        const cell = ws.getCell(headerRowIdx, cIdx + 1);
+        cell.value = col.header;
+        styleCell(cell, "Times New Roman", 9, true, { horizontal: "center", vertical: "middle" }, "E0E0E0");
+        ws.getColumn(cIdx + 1).width = col.width;
+    });
+
+    // 5. Write Data Rows
+    let dataRowIdx = 13;
+    transactions.forEach((tx: any, index: number) => {
+        ws.getRow(dataRowIdx).height = 18;
+        let activeColIdx = 1;
+
+        activeCols.forEach(col => {
+            const cell = ws.getCell(dataRowIdx, activeColIdx);
+            let val: any = "";
+
+            if (col.key === "SrNo") {
+                val = index + 1;
+            } else if (col.key === "Status_DTM") {
+                val = tx.Status_DTM ? helperFunctions.formatDateTime(tx.Status_DTM) : "--";
+            } else if (col.key === "User_Name") {
+                val = tx.User_Name || "--";
+            } else if (col.key === "Gate_Code") {
+                val = tx.Gate_Code || "--";
+            } else if (col.key === "Gate_Name") {
+                val = tx.Gate_Name || "--";
+            } else if (col.key === "Gate_Direction") {
+                val = tx.Gate_Direction || "--";
+            } else if (col.key === "Gate_SN") {
+                val = tx.Gate_SN || "--";
+            } else if (col.key === "Gate_App_Version") {
+                val = tx.Gate_App_Version || "--";
+            } else if (col.key === "Status") {
+                val = tx.Gate_IsActive ? "ACTIVE" : "INACTIVE";
+                cell.font = { name: "Times New Roman", size: 9, bold: true, color: { argb: tx.Gate_IsActive ? "008000" : "FF0000" } };
+            }
+
+            if (col.key !== "Status") {
+                styleCell(cell, "Times New Roman", 9, false, centerAlign);
+            } else {
+                cell.alignment = centerAlign;
+                cell.border = {
+                    top: { style: "thin" },
+                    left: { style: "thin" },
+                    bottom: { style: "thin" },
+                    right: { style: "thin" },
+                };
+            }
+            cell.value = val;
+            activeColIdx++;
+        });
+        dataRowIdx++;
+    });
+
+    if (transactions.length === 0) {
+        ws.mergeCells(dataRowIdx, 1, dataRowIdx, activeCols.length);
+        const emptyCell = ws.getCell(dataRowIdx, 1);
+        emptyCell.value = "No data available";
+        styleCell(emptyCell, "Times New Roman", 9, false, { horizontal: "center" });
+    }
+
+    await sendWorkbook(res, workbook, `Gate_Status_Report_${helperFunctions.getcurrentTimeStamp()}.xlsx`);
+});
+

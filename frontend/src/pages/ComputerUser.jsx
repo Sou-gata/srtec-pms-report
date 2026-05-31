@@ -27,7 +27,7 @@ const ComputerUser = () => {
     const [data, setData] = useState([]);
     const [tableData, setTableData] = useState([]);
     const [totalPages, setTotalPages] = useState(1);
-    const [loading, setLoading] = useState({ table: false, print: false });
+    const [loading, setLoading] = useState({ table: false, print: false, excel: false });
     const [sortConfig, setSortConfig] = useState({
         key: "LogIn_DTM",
         direction: "desc",
@@ -136,6 +136,62 @@ const ComputerUser = () => {
         setCurrentPage(page);
     };
 
+    const handlePrint = async (visibleColumns) => {
+        setLoading((prev) => ({ ...prev, print: true }));
+        try {
+            const params = {
+                fromDate: filters.entryFromDate?.toISOString(),
+                toDate: filters.entryToDate?.toISOString(),
+                computer: filters.computer,
+                operator: filters.operator,
+                agencyId: user?.Agency_ID || 1,
+                sortBy: sortConfig.key,
+                sortOrder: sortConfig.direction,
+                visibleColumns: visibleColumns.join(","),
+            };
+
+            await apiService.downloadFile(
+                "/pdf/computer-user",
+                "Computer_User_Report.pdf",
+                { params }
+            );
+            toaster("success", "PDF report downloaded successfully");
+        } catch (error) {
+            console.error("Error downloading PDF:", error);
+            toaster("error", "Failed to download PDF report");
+        } finally {
+            setLoading((prev) => ({ ...prev, print: false }));
+        }
+    };
+
+    const handleExcel = async (visibleColumns) => {
+        setLoading((prev) => ({ ...prev, excel: true }));
+        try {
+            const params = {
+                fromDate: filters.entryFromDate?.toISOString(),
+                toDate: filters.entryToDate?.toISOString(),
+                computer: filters.computer,
+                operator: filters.operator,
+                agencyId: user?.Agency_ID || 1,
+                sortBy: sortConfig.key,
+                sortOrder: sortConfig.direction,
+                visibleColumns: visibleColumns.join(","),
+            };
+
+            await apiService.downloadFile(
+                "/excel/computer-user",
+                "Computer_User_Report.xlsx",
+                { params }
+            );
+            toaster("success", "Excel report downloaded successfully");
+        } catch (error) {
+            console.error("Error downloading Excel:", error);
+            toaster("error", "Failed to download Excel report");
+        } finally {
+            setLoading((prev) => ({ ...prev, excel: false }));
+        }
+    };
+
     return (
         <div className="p-1 flex flex-col">
             <TransactionFilter
@@ -167,10 +223,10 @@ const ComputerUser = () => {
                     totalPages={totalPages}
                     onSort={handleSort}
                     onPageChange={handlePageChange}
-                    onPrintClick={() => {
-                        console.log("printing");
-                    }}
+                    onPrintClick={handlePrint}
                     isPrintLoading={loading.print}
+                    onExcelClick={handleExcel}
+                    isExcelLoading={loading.excel}
                     rowsPerPage={rowsPerPage}
                     onRowsPerPageChange={(val) => {
                         setRowsPerPage("ComputerUser", val);

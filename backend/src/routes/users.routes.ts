@@ -1,10 +1,16 @@
-const express = require("express");
+import express from "express";
+import {
+    loginUser,
+    getAllusers,
+    logoutUser,
+    verifyUser,
+} from "../controllers/user.controller";
+import { authenticate } from "../middlewares/auth.middleware";
+
 const router = express.Router();
 
-const { loginUser, getAllusers, logoutUser, verifyUser } = require("../controllers/user.controller");
-
 router.post("/login", loginUser);
-router.get("/allusers", getAllusers);
+router.get("/allusers", authenticate, getAllusers);
 router.post("/logout", logoutUser);
 router.get("/verify", verifyUser);
 

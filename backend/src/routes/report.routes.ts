@@ -1,7 +1,6 @@
-const express = require("express");
-const router = express.Router();
-
-const {
+import express from "express";
+import { authenticate } from "../middlewares/auth.middleware";
+import {
     getTransactionReport,
     getVehicleInfoReport,
     getGateWiseCollectionReport,
@@ -11,17 +10,21 @@ const {
     getComputerUserReport,
     getDashboardStats,
     getGateWiseSummaryReport,
-} = require("../controllers/report.controller");
+    getManualOpenReport,
+} from "../controllers/report.controller";
 
-router.get("/transactions", getTransactionReport);
-router.get("/vehicle-info", getVehicleInfoReport);
-router.get("/gate-wise-collection", getGateWiseCollectionReport);
-router.get("/gate-wise-summary", getGateWiseSummaryReport);
-router.get("/computer-status", getComputerStatusReport);
+const router = express.Router();
 
-router.get("/gate-status", getGateStatusReport);
-router.get("/gate-user", getGateUserReport);
-router.get("/computer-user", getComputerUserReport);
-router.get("/dashboard-stats", getDashboardStats);
+router.get("/transactions", authenticate, getTransactionReport);
+router.get("/vehicle-info", authenticate, getVehicleInfoReport);
+router.get("/gate-wise-collection", authenticate, getGateWiseCollectionReport);
+router.get("/gate-wise-summary", authenticate, getGateWiseSummaryReport);
+router.get("/computer-status", authenticate, getComputerStatusReport);
+router.get("/manual-opens", authenticate, getManualOpenReport);
+
+router.get("/gate-status", authenticate, getGateStatusReport);
+router.get("/gate-user", authenticate, getGateUserReport);
+router.get("/computer-user", authenticate, getComputerUserReport);
+router.get("/dashboard-stats", authenticate, getDashboardStats);
 
 module.exports = router;
