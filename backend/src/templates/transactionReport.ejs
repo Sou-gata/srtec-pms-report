@@ -86,11 +86,11 @@
         const showCol = (key) => !visibleCols || visibleCols.includes(key);
         
         let totalCols = 0;
-        const colList = ['SrNo', 'Transaction_ID', 'Transaction_Type', 'Vehicle_TYPE', 'Vehicle_No', 'Entry_Gate_DTM', 'Entry_Gate_Name', 'Exit_Gate_DTM', 'Exit_Gate_Name', 'Parking_Time', 'Parking_Amount', 'Night_Amount', 'C_GST_Amount', 'Total_Amount'];
+        const colList = ['SrNo', 'Transaction_ID', 'Transaction_Type', 'Vehicle_TYPE', 'Vehicle_No', 'Comment', 'Entry_Gate_DTM', 'Entry_Gate_Name', 'Exit_Gate_DTM', 'Exit_Gate_Name', 'Parking_Time', 'Parking_Amount', 'Night_Amount', 'C_GST_Amount', 'Total_Amount'];
         colList.forEach(k => { if(showCol(k)) totalCols++; });
 
         let totalLabelColspan = 0;
-        const labelCols = ['SrNo', 'Transaction_ID', 'Transaction_Type', 'Vehicle_TYPE', 'Vehicle_No', 'Entry_Gate_DTM', 'Entry_Gate_Name', 'Exit_Gate_DTM', 'Exit_Gate_Name', 'Parking_Time'];
+        const labelCols = ['SrNo', 'Transaction_ID', 'Transaction_Type', 'Vehicle_TYPE', 'Vehicle_No', 'Comment', 'Entry_Gate_DTM', 'Entry_Gate_Name', 'Exit_Gate_DTM', 'Exit_Gate_Name', 'Parking_Time'];
         labelCols.forEach(k => { if(showCol(k)) totalLabelColspan++; });
     %>
 
@@ -131,6 +131,7 @@
                 <% if(showCol('Transaction_Type')) { %><th style="width: 8%;">TRANS. TYPE</th><% } %>
                 <% if(showCol('Vehicle_TYPE')) { %><th style="width: 8%;">VEHICLE TYPE</th><% } %>
                 <% if(showCol('Vehicle_No')) { %><th style="width: 7%;">VEHICLE NO.</th><% } %>
+                <% if(showCol('Comment')) { %><th style="width: 10%;">COMMENT</th><% } %>
                 <% if(showCol('Entry_Gate_DTM')) { %><th style="width: 10%;">ENTRY<br>DATE / TIME</th><% } %>
                 <% if(showCol('Entry_Gate_Name')) { %><th style="width: 10%;">ENTRY<br>GATE</th><% } %>
                 <% if(showCol('Exit_Gate_DTM')) { %><th style="width: 10%;">EXIT<br>DATE / TIME</th><% } %>
@@ -150,6 +151,7 @@
                     <% if(showCol('Transaction_Type')) { %><td><%= tx.Transaction_Type ? tx.Transaction_Type.toUpperCase() : '--' %></td><% } %>
                     <% if(showCol('Vehicle_TYPE')) { %><td><%= tx.Vehicle_TYPE || '' %></td><% } %>
                     <% if(showCol('Vehicle_No')) { %><td><%= tx.Vehicle_No || '' %></td><% } %>
+                    <% if(showCol('Comment')) { %><td><%= tx.Comment || '' %></td><% } %>
                     <% if(showCol('Entry_Gate_DTM')) { %><td><%= tx.Entry_Gate_DTM ? new Date(tx.Entry_Gate_DTM).toLocaleString('en-GB', { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).replace(',', '') : '' %></td><% } %>
                     <% if(showCol('Entry_Gate_Name')) { %><td><%= tx.Entry_Gate_Name || '' %></td><% } %>
                     <% if(showCol('Exit_Gate_DTM')) { %><td><%= tx.Exit_Gate_DTM ? new Date(tx.Exit_Gate_DTM).toLocaleString('en-GB', { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).replace(',', '') : '' %></td><% } %>

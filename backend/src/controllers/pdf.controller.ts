@@ -85,6 +85,7 @@ export const generateTransactionPdf = asyncHandler(
             a.[C_GST_Amount],
             a.[S_GST_Amount],
             a.[Total_Amount],
+            a.[Remarks] AS [Comment],
             ${process.env.TRANSACTION_TYPE !== "false" ? "a.[Transaction_Type]" : "NULL AS [Transaction_Type]"}
         FROM [Data_Transaction] a
         LEFT JOIN [Master_Vehicle] b ON a.Vehicle_ID = b.Vehicle_ID AND a.Agency_ID = b.Agency_ID
@@ -382,6 +383,7 @@ export const generateTransactionInfoPdf = asyncHandler(
             a.[Mobile_No],
             a.[Transporter_Name],
             a.[Remark],
+            a.[Remarks] AS [Comment],
             a.[Entry_Gate_DTM],
             a.[Exit_Gate_DTM],
             a.[Total_Amount],
@@ -670,6 +672,7 @@ export const generateVehicleInfoPdf = asyncHandler(
             a.[Mobile_No],
             a.[Transporter_Name],
             a.[Remark],
+            a.[Remarks] AS [Comment],
             a.[Entry_Gate_DTM],
             a.[Exit_Gate_DTM],
             a.[Total_Amount],
@@ -1393,6 +1396,8 @@ export const generateManualOpenPdf = asyncHandler(
             exitChecked,
             entryFromDate: rawEntryFromDate,
             entryToDate: rawEntryToDate,
+            exitFromDate: rawExitFromDate,
+            exitToDate: rawExitToDate,
             entryGate,
             exitGate,
             agencyId = 1,
@@ -1409,6 +1414,12 @@ export const generateManualOpenPdf = asyncHandler(
         );
         const entryToDate = helperFunctions.parseToLocalSQLDate(
             rawEntryToDate as string
+        );
+        const exitFromDate = helperFunctions.parseToLocalSQLDate(
+            rawExitFromDate as string
+        );
+        const exitToDate = helperFunctions.parseToLocalSQLDate(
+            rawExitToDate as string
         );
 
         const visibleCols =
@@ -1444,19 +1455,26 @@ export const generateManualOpenPdf = asyncHandler(
 
         request.input("agencyId", agencyId);
 
-        if (isEntry && !isExit) {
-            filterClause += ` AND a.Direction = 0`;
-        } else if (isExit && !isEntry) {
+        if (isEntry) {
+            filterClause += ` AND a.Direction = 0 AND a.Exit_Gate_DTM IS NULL`;
+            if (entryFromDate) {
+                filterClause += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
+                request.input("entryFromDate", entryFromDate);
+            }
+            if (entryToDate) {
+                filterClause += ` AND a.Entry_Gate_DTM <= @entryToDate`;
+                request.input("entryToDate", entryToDate);
+            }
+        } else if (isExit) {
             filterClause += ` AND a.Direction = 1`;
-        }
-
-        if (entryFromDate) {
-            filterClause += ` AND (CASE WHEN a.Direction = 1 THEN a.Exit_Gate_DTM ELSE a.Entry_Gate_DTM END) >= @entryFromDate`;
-            request.input("entryFromDate", entryFromDate);
-        }
-        if (entryToDate) {
-            filterClause += ` AND (CASE WHEN a.Direction = 1 THEN a.Exit_Gate_DTM ELSE a.Entry_Gate_DTM END) <= @entryToDate`;
-            request.input("entryToDate", entryToDate);
+            if (exitFromDate) {
+                filterClause += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
+                request.input("exitFromDate", exitFromDate);
+            }
+            if (exitToDate) {
+                filterClause += ` AND a.Exit_Gate_DTM <= @exitToDate`;
+                request.input("exitToDate", exitToDate);
+            }
         }
 
         if (entryGate) {
@@ -1519,23 +1537,34 @@ export const generateManualOpenPdf = asyncHandler(
         const dataResult = await request.query(query);
         const transactions = dataResult.recordset;
 
-        const filters = {
-            fromDate: entryFromDate
+        let fromDateStr = "ALL";
+        let toDateStr = "ALL";
+        if (isEntry) {
+            fromDateStr = entryFromDate
                 ? helperFunctions.formatDateTime(entryFromDate)
-                : "ALL",
-            toDate: entryToDate
+                : "ALL";
+            toDateStr = entryToDate
                 ? helperFunctions.formatDateTime(entryToDate)
-                : "ALL",
+                : "ALL";
+        } else if (isExit) {
+            fromDateStr = exitFromDate
+                ? helperFunctions.formatDateTime(exitFromDate)
+                : "ALL";
+            toDateStr = exitToDate
+                ? helperFunctions.formatDateTime(exitToDate)
+                : "ALL";
+        }
+
+        const filters = {
+            fromDate: fromDateStr,
+            toDate: toDateStr,
             entryGate: entryGate ? `Gate ${entryGate}` : "ALL",
             exitGate: exitGate ? `Gate ${exitGate}` : "ALL",
-            transactionType:
-                isEntry && isExit
-                    ? "Entry & Exit"
-                    : isEntry
-                      ? "Entry Only"
-                      : isExit
-                        ? "Exit Only"
-                        : "ALL",
+            transactionType: isEntry
+                ? "Entry Only"
+                : isExit
+                  ? "Exit Only"
+                  : "ALL",
         };
 
         const now = new Date();
@@ -1629,14 +1658,20 @@ export const generateComputerUserPdf = asyncHandler(
             visibleColumns,
         } = req.query;
 
-        const fromDate = helperFunctions.parseToLocalSQLDate(rawFromDate as string);
+        const fromDate = helperFunctions.parseToLocalSQLDate(
+            rawFromDate as string
+        );
         const toDate = helperFunctions.parseToLocalSQLDate(rawToDate as string);
 
-        const visibleCols = typeof visibleColumns === "string" ? visibleColumns.split(",") : null;
+        const visibleCols =
+            typeof visibleColumns === "string"
+                ? visibleColumns.split(",")
+                : null;
         const pool = await poolPromise;
 
         // 1. Fetch Agency Details
-        const agencyResult = await pool.request().input("agencyId", agencyId).query(`
+        const agencyResult = await pool.request().input("agencyId", agencyId)
+            .query(`
             SELECT Agency_Name, Agency_Address, Agency_Phone_No, Agency_Email, Agency_Website 
             FROM Master_Agency WHERE Agency_ID = @agencyId
         `);
@@ -1670,15 +1705,28 @@ export const generateComputerUserPdf = asyncHandler(
         `;
 
         if (transactionType === "entry-only") {
-            if (fromDate) { query += ` AND lg.LogIn_DTM >= @fromDate`; request.input("fromDate", fromDate); }
-            if (toDate) { query += ` AND lg.LogIn_DTM <= @toDate`; request.input("toDate", toDate); }
+            if (fromDate) {
+                query += ` AND lg.LogIn_DTM >= @fromDate`;
+                request.input("fromDate", fromDate);
+            }
+            if (toDate) {
+                query += ` AND lg.LogIn_DTM <= @toDate`;
+                request.input("toDate", toDate);
+            }
         } else if (transactionType === "exit-only") {
-            if (fromDate) { query += ` AND lg.LogOut_DTM >= @fromDate`; request.input("fromDate", fromDate); }
-            if (toDate) { query += ` AND lg.LogOut_DTM <= @toDate`; request.input("toDate", toDate); }
+            if (fromDate) {
+                query += ` AND lg.LogOut_DTM >= @fromDate`;
+                request.input("fromDate", fromDate);
+            }
+            if (toDate) {
+                query += ` AND lg.LogOut_DTM <= @toDate`;
+                request.input("toDate", toDate);
+            }
         } else if (transactionType === "entry-exit") {
             if (fromDate && toDate) {
                 query += ` AND ((lg.LogIn_DTM >= @fromDate AND lg.LogIn_DTM <= @toDate) OR (lg.LogOut_DTM >= @fromDate AND lg.LogOut_DTM <= @toDate))`;
-                request.input("fromDate", fromDate); request.input("toDate", toDate);
+                request.input("fromDate", fromDate);
+                request.input("toDate", toDate);
             } else if (fromDate) {
                 query += ` AND (lg.LogIn_DTM >= @fromDate OR lg.LogOut_DTM >= @fromDate)`;
                 request.input("fromDate", fromDate);
@@ -1687,12 +1735,24 @@ export const generateComputerUserPdf = asyncHandler(
                 request.input("toDate", toDate);
             }
         } else {
-            if (fromDate) { query += ` AND lg.LogIn_DTM >= @fromDate`; request.input("fromDate", fromDate); }
-            if (toDate) { query += ` AND lg.LogIn_DTM <= @toDate`; request.input("toDate", toDate); }
+            if (fromDate) {
+                query += ` AND lg.LogIn_DTM >= @fromDate`;
+                request.input("fromDate", fromDate);
+            }
+            if (toDate) {
+                query += ` AND lg.LogIn_DTM <= @toDate`;
+                request.input("toDate", toDate);
+            }
         }
 
-        if (computer) { query += ` AND lg.Computer_ID = @computer`; request.input("computer", computer); }
-        if (operator) { query += ` AND lg.User_ID = @operator`; request.input("operator", operator); }
+        if (computer) {
+            query += ` AND lg.Computer_ID = @computer`;
+            request.input("computer", computer);
+        }
+        if (operator) {
+            query += ` AND lg.User_ID = @operator`;
+            request.input("operator", operator);
+        }
 
         const sortableColumns: { [key: string]: string } = {
             LogIn_DTM: "lg.LogIn_DTM",
@@ -1703,32 +1763,51 @@ export const generateComputerUserPdf = asyncHandler(
             Computer_App_Version: "lg.Computer_App_Version",
         };
 
-        const validatedSortBy = sortableColumns[sortBy as string] || "lg.LogIn_DTM";
-        const validatedSortOrder = (sortOrder as string)?.toUpperCase() === "ASC" ? "ASC" : "DESC";
+        const validatedSortBy =
+            sortableColumns[sortBy as string] || "lg.LogIn_DTM";
+        const validatedSortOrder =
+            (sortOrder as string)?.toUpperCase() === "ASC" ? "ASC" : "DESC";
         query += ` ORDER BY ${validatedSortBy} ${validatedSortOrder};`;
 
         const dataResult = await request.query(query);
         const data = dataResult.recordset;
 
         const filters = {
-            fromDate: fromDate ? helperFunctions.formatDateTime(fromDate) : "ALL",
+            fromDate: fromDate
+                ? helperFunctions.formatDateTime(fromDate)
+                : "ALL",
             toDate: toDate ? helperFunctions.formatDateTime(toDate) : "ALL",
             computer: computer ? `Computer ${computer}` : "ALL",
             operator: operator ? `Operator ${operator}` : "ALL",
         };
 
         const now = new Date();
-        const generatedAt = now.toLocaleString("en-GB", {
-            weekday: "long", day: "numeric", month: "long", year: "numeric",
-            hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
-        }).replace(",", " -");
+        const generatedAt = now
+            .toLocaleString("en-GB", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit",
+                hour12: false,
+            })
+            .replace(",", " -");
 
         // 3. Render EJS Template
-        const templatePath = path.join(__dirname, "../templates/computerUserReport.ejs");
+        const templatePath = path.join(
+            __dirname,
+            "../templates/computerUserReport.ejs"
+        );
         let html: string;
         try {
             html = await ejs.renderFile(templatePath, {
-                agency, data, filters, generatedAt, visibleCols
+                agency,
+                data,
+                filters,
+                generatedAt,
+                visibleCols,
             });
         } catch (err) {
             console.error("Template Render Error:", err);
@@ -1743,19 +1822,30 @@ export const generateComputerUserPdf = asyncHandler(
             await page.setContent(html, { waitUntil: "load" });
 
             const pdfBuffer = await page.pdf({
-                format: "A4", landscape: true, printBackground: true,
-                displayHeaderFooter: true, headerTemplate: "<span></span>",
+                format: "A4",
+                landscape: true,
+                printBackground: true,
+                displayHeaderFooter: true,
+                headerTemplate: "<span></span>",
                 footerTemplate: `
                     <div style="font-size: 8px; width: 100%; text-align: center; display: flex; justify-content: space-between; padding: 0 10mm; font-family: 'Times New Roman', Times, serif;">
                         <span>Powered By : SRTEC's CPMS v2.00</span>
                         <span>Page : <span class="pageNumber"></span> of <span class="totalPages"></span></span>
                     </div>
                 `,
-                margin: { top: "10mm", bottom: "15mm", left: "10mm", right: "10mm" }
+                margin: {
+                    top: "10mm",
+                    bottom: "15mm",
+                    left: "10mm",
+                    right: "10mm",
+                },
             });
 
             res.setHeader("Content-Type", "application/pdf");
-            res.setHeader("Content-Disposition", `attachment; filename=Computer_User_Report_${helperFunctions.getcurrentTimeStamp()}.pdf`);
+            res.setHeader(
+                "Content-Disposition",
+                `attachment; filename=Computer_User_Report_${helperFunctions.getcurrentTimeStamp()}.pdf`
+            );
             res.send(Buffer.from(pdfBuffer));
         } catch (error) {
             console.error("PDF Generation Error:", error);
@@ -1775,11 +1865,15 @@ export const generateComputerStatusPdf = asyncHandler(
             visibleColumns,
         } = req.query;
 
-        const visibleCols = typeof visibleColumns === "string" ? visibleColumns.split(",") : null;
+        const visibleCols =
+            typeof visibleColumns === "string"
+                ? visibleColumns.split(",")
+                : null;
         const pool = await poolPromise;
 
         // 1. Fetch Agency Details
-        const agencyResult = await pool.request().input("agencyId", agencyId).query(`
+        const agencyResult = await pool.request().input("agencyId", agencyId)
+            .query(`
             SELECT Agency_Name, Agency_Address, Agency_Phone_No, Agency_Email, Agency_Website 
             FROM Master_Agency WHERE Agency_ID = @agencyId
         `);
@@ -1820,25 +1914,41 @@ export const generateComputerStatusPdf = asyncHandler(
             Computer_IsActive: "mc.IsActive",
         };
 
-        const validatedSortBy = sortableColumns[sortBy as string] || "ds.Status_DTM";
-        const validatedSortOrder = (sortOrder as string)?.toUpperCase() === "ASC" ? "ASC" : "DESC";
+        const validatedSortBy =
+            sortableColumns[sortBy as string] || "ds.Status_DTM";
+        const validatedSortOrder =
+            (sortOrder as string)?.toUpperCase() === "ASC" ? "ASC" : "DESC";
         query += ` ORDER BY ${validatedSortBy} ${validatedSortOrder};`;
 
         const dataResult = await request.query(query);
         const data = dataResult.recordset;
 
         const now = new Date();
-        const generatedAt = now.toLocaleString("en-GB", {
-            weekday: "long", day: "numeric", month: "long", year: "numeric",
-            hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
-        }).replace(",", " -");
+        const generatedAt = now
+            .toLocaleString("en-GB", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit",
+                hour12: false,
+            })
+            .replace(",", " -");
 
         // 3. Render EJS Template
-        const templatePath = path.join(__dirname, "../templates/computerStatusReport.ejs");
+        const templatePath = path.join(
+            __dirname,
+            "../templates/computerStatusReport.ejs"
+        );
         let html: string;
         try {
             html = await ejs.renderFile(templatePath, {
-                agency, data, generatedAt, visibleCols
+                agency,
+                data,
+                generatedAt,
+                visibleCols,
             });
         } catch (err) {
             console.error("Template Render Error:", err);
@@ -1853,19 +1963,30 @@ export const generateComputerStatusPdf = asyncHandler(
             await page.setContent(html, { waitUntil: "load" });
 
             const pdfBuffer = await page.pdf({
-                format: "A4", landscape: true, printBackground: true,
-                displayHeaderFooter: true, headerTemplate: "<span></span>",
+                format: "A4",
+                landscape: true,
+                printBackground: true,
+                displayHeaderFooter: true,
+                headerTemplate: "<span></span>",
                 footerTemplate: `
                     <div style="font-size: 8px; width: 100%; text-align: center; display: flex; justify-content: space-between; padding: 0 10mm; font-family: 'Times New Roman', Times, serif;">
                         <span>Powered By : SRTEC's CPMS v2.00</span>
                         <span>Page : <span class="pageNumber"></span> of <span class="totalPages"></span></span>
                     </div>
                 `,
-                margin: { top: "10mm", bottom: "15mm", left: "10mm", right: "10mm" }
+                margin: {
+                    top: "10mm",
+                    bottom: "15mm",
+                    left: "10mm",
+                    right: "10mm",
+                },
             });
 
             res.setHeader("Content-Type", "application/pdf");
-            res.setHeader("Content-Disposition", `attachment; filename=Computer_Status_Report_${helperFunctions.getcurrentTimeStamp()}.pdf`);
+            res.setHeader(
+                "Content-Disposition",
+                `attachment; filename=Computer_Status_Report_${helperFunctions.getcurrentTimeStamp()}.pdf`
+            );
             res.send(Buffer.from(pdfBuffer));
         } catch (error) {
             console.error("PDF Generation Error:", error);
@@ -1885,11 +2006,15 @@ export const generateGateStatusPdf = asyncHandler(
             visibleColumns,
         } = req.query;
 
-        const visibleCols = typeof visibleColumns === "string" ? visibleColumns.split(",") : null;
+        const visibleCols =
+            typeof visibleColumns === "string"
+                ? visibleColumns.split(",")
+                : null;
         const pool = await poolPromise;
 
         // 1. Fetch Agency Details
-        const agencyResult = await pool.request().input("agencyId", agencyId).query(`
+        const agencyResult = await pool.request().input("agencyId", agencyId)
+            .query(`
             SELECT Agency_Name, Agency_Address, Agency_Phone_No, Agency_Email, Agency_Website 
             FROM Master_Agency WHERE Agency_ID = @agencyId
         `);
@@ -1937,25 +2062,41 @@ export const generateGateStatusPdf = asyncHandler(
             Gate_IsActive: "mg.IsActive",
         };
 
-        const validatedSortBy = sortableColumns[sortBy as string] || "dsg.Status_DTM";
-        const validatedSortOrder = (sortOrder as string)?.toUpperCase() === "ASC" ? "ASC" : "DESC";
+        const validatedSortBy =
+            sortableColumns[sortBy as string] || "dsg.Status_DTM";
+        const validatedSortOrder =
+            (sortOrder as string)?.toUpperCase() === "ASC" ? "ASC" : "DESC";
         query += ` ORDER BY ${validatedSortBy} ${validatedSortOrder};`;
 
         const dataResult = await request.query(query);
         const data = dataResult.recordset;
 
         const now = new Date();
-        const generatedAt = now.toLocaleString("en-GB", {
-            weekday: "long", day: "numeric", month: "long", year: "numeric",
-            hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
-        }).replace(",", " -");
+        const generatedAt = now
+            .toLocaleString("en-GB", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit",
+                hour12: false,
+            })
+            .replace(",", " -");
 
         // 3. Render EJS Template
-        const templatePath = path.join(__dirname, "../templates/gateStatusReport.ejs");
+        const templatePath = path.join(
+            __dirname,
+            "../templates/gateStatusReport.ejs"
+        );
         let html: string;
         try {
             html = await ejs.renderFile(templatePath, {
-                agency, data, generatedAt, visibleCols
+                agency,
+                data,
+                generatedAt,
+                visibleCols,
             });
         } catch (err) {
             console.error("Template Render Error:", err);
@@ -1970,19 +2111,30 @@ export const generateGateStatusPdf = asyncHandler(
             await page.setContent(html, { waitUntil: "load" });
 
             const pdfBuffer = await page.pdf({
-                format: "A4", landscape: true, printBackground: true,
-                displayHeaderFooter: true, headerTemplate: "<span></span>",
+                format: "A4",
+                landscape: true,
+                printBackground: true,
+                displayHeaderFooter: true,
+                headerTemplate: "<span></span>",
                 footerTemplate: `
                     <div style="font-size: 8px; width: 100%; text-align: center; display: flex; justify-content: space-between; padding: 0 10mm; font-family: 'Times New Roman', Times, serif;">
                         <span>Powered By : SRTEC's CPMS v2.00</span>
                         <span>Page : <span class="pageNumber"></span> of <span class="totalPages"></span></span>
                     </div>
                 `,
-                margin: { top: "10mm", bottom: "15mm", left: "10mm", right: "10mm" }
+                margin: {
+                    top: "10mm",
+                    bottom: "15mm",
+                    left: "10mm",
+                    right: "10mm",
+                },
             });
 
             res.setHeader("Content-Type", "application/pdf");
-            res.setHeader("Content-Disposition", `attachment; filename=Gate_Status_Report_${helperFunctions.getcurrentTimeStamp()}.pdf`);
+            res.setHeader(
+                "Content-Disposition",
+                `attachment; filename=Gate_Status_Report_${helperFunctions.getcurrentTimeStamp()}.pdf`
+            );
             res.send(Buffer.from(pdfBuffer));
         } catch (error) {
             console.error("PDF Generation Error:", error);
@@ -1992,4 +2144,3 @@ export const generateGateStatusPdf = asyncHandler(
         }
     }
 );
-

@@ -82,11 +82,11 @@
         const showCol = (key) => !visibleCols || visibleCols.includes(key);
         
         let totalCols = 0;
-        const colList = ['SrNo', 'Transaction_ID', 'Transaction_Type', 'Vehicle_TYPE', 'Vehicle_No', 'Mobile_No', 'Transporter_Name', 'Remarks', 'Entry_Gate_DTM', 'Entry_Gate_Name', 'Exit_Gate_DTM', 'Exit_Gate_Name', 'Total_Amount'];
+        const colList = ['SrNo', 'Transaction_ID', 'Transaction_Type', 'Vehicle_TYPE', 'Vehicle_No', 'Mobile_No', 'Transporter_Name', 'Remarks', 'Comment', 'Entry_Gate_DTM', 'Entry_Gate_Name', 'Exit_Gate_DTM', 'Exit_Gate_Name', 'Total_Amount'];
         colList.forEach(k => { if(showCol(k)) totalCols++; });
 
         let totalLabelColspan = 0;
-        const labelCols = ['SrNo', 'Transaction_ID', 'Transaction_Type', 'Vehicle_TYPE', 'Vehicle_No', 'Mobile_No', 'Transporter_Name', 'Remarks', 'Entry_Gate_DTM', 'Entry_Gate_Name', 'Exit_Gate_DTM', 'Exit_Gate_Name'];
+        const labelCols = ['SrNo', 'Transaction_ID', 'Transaction_Type', 'Vehicle_TYPE', 'Vehicle_No', 'Mobile_No', 'Transporter_Name', 'Remarks', 'Comment', 'Entry_Gate_DTM', 'Entry_Gate_Name', 'Exit_Gate_DTM', 'Exit_Gate_Name'];
         labelCols.forEach(k => { if(showCol(k)) totalLabelColspan++; });
     %>
 
@@ -130,6 +130,7 @@
                 <% if(showCol('Mobile_No')) { %><th style="width: 8%;">MOBILE NO.</th><% } %>
                 <% if(showCol('Transporter_Name')) { %><th style="width: 10%;">TRANSPORTER NAME</th><% } %>
                 <% if(showCol('Remarks')) { %><th style="width: 10%;">REMARKS</th><% } %>
+                <% if(showCol('Comment')) { %><th style="width: 10%;">COMMENT</th><% } %>
                 <% if(showCol('Entry_Gate_DTM')) { %><th style="width: 10%;">ENTRY<br>DATE / TIME</th><% } %>
                 <% if(showCol('Entry_Gate_Name')) { %><th style="width: 9%;">ENTRY<br>GATE</th><% } %>
                 <% if(showCol('Exit_Gate_DTM')) { %><th style="width: 10%;">EXIT<br>DATE / TIME</th><% } %>
@@ -148,6 +149,7 @@
                     <% if(showCol('Mobile_No')) { %><td><%= tx.Mobile_No || '' %></td><% } %>
                     <% if(showCol('Transporter_Name')) { %><td><%= tx.Transporter_Name || '' %></td><% } %>
                     <% if(showCol('Remarks')) { %><td><%= tx.Remark || '' %></td><% } %>
+                    <% if(showCol('Comment')) { %><td><%= tx.Comment || '' %></td><% } %>
                     <% if(showCol('Entry_Gate_DTM')) { %><td><%= tx.Entry_Gate_DTM ? new Date(tx.Entry_Gate_DTM).toLocaleString('en-GB', { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).replace(',', '') : '' %></td><% } %>
                     <% if(showCol('Entry_Gate_Name')) { %><td><%= tx.Entry_Gate_Name || '' %></td><% } %>
                     <% if(showCol('Exit_Gate_DTM')) { %><td><%= tx.Exit_Gate_DTM ? new Date(tx.Exit_Gate_DTM).toLocaleString('en-GB', { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).replace(',', '') : '' %></td><% } %>

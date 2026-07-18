@@ -97,6 +97,7 @@ const TransactionInfo = () => {
         { key: "SrNo", header: "SR.", isShortable: false },
         { key: "Transaction_ID", header: "TICKIT NO.", isShortable: false },
         { key: "Transaction_Type", header: "TRANS. TYPE", isShortable: false },
+        { key: "Comment", header: "COMMENT", isShortable: false },
         { key: "Vehicle_TYPE", header: "VEHICLE TYPE", isShortable: true },
         { key: "Vehicle_No", header: "VEHICLE NO", isShortable: false },
         { key: "Mobile_No", header: "MOBILE NO", isShortable: false },
@@ -105,7 +106,7 @@ const TransactionInfo = () => {
             header: "TRANSPORTER NAME",
             isShortable: false,
         },
-        { key: "Remarks", header: "REMARKS", isShortable: false },
+        { key: "Remark", header: "REMARK", isShortable: false },
         {
             key: "Entry_Gate_DTM",
             header: "ENTRY DATE/TIME",
@@ -145,7 +146,8 @@ const TransactionInfo = () => {
                 Transaction_Type: d.Transaction_Type
                     ? d.Transaction_Type.toUpperCase()
                     : "--",
-                Remarks: d.Remarks || d.Remark || "", // Use Remarks or Remark
+                Remarks: d.Remark || "--",
+                Comment: d.Comment || "--",
             };
         });
         setTableData(t);
@@ -241,6 +243,7 @@ const TransactionInfo = () => {
                 onChange={handleFilterChange}
                 onClickFilter={handleApplyFilter}
                 onReset={handleReset}
+                showManualOpenCheckbox={false}
             />
 
             <div className="flex items-center w-full h-full justify-center gap-4 mt-4 mb-1 ms-2">

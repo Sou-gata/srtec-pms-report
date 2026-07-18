@@ -104,6 +104,7 @@ const VehicleInfo = () => {
             isShortable: false,
         },
         { key: "Remarks", header: "REMARK", isShortable: false },
+        { key: "Comment", header: "COMMENT", isShortable: false },
         {
             key: "Entry_Gate_DTM",
             header: "ENTRY DATE / TIME",
@@ -146,6 +147,7 @@ const VehicleInfo = () => {
                     ? d.Transaction_Type.toUpperCase()
                     : "--",
                 Remarks: d.Remarks || d.Remark || "",
+                Comment: d.Comment || "--",
             };
         });
         setTableData(t);

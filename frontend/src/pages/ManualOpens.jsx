@@ -17,8 +17,8 @@ const ManualOpens = () => {
     const initialFilters = {
         entryGate: "",
         exitGate: "",
-        entryChecked: true,
-        exitChecked: true,
+        entryChecked: false,
+        exitChecked: false,
         entryFromDate: today,
         entryToDate: new Date(),
         exitFromDate: today,
@@ -55,6 +55,8 @@ const ManualOpens = () => {
                 exitChecked: filters.exitChecked,
                 entryFromDate: filters.entryFromDate?.toISOString(),
                 entryToDate: filters.entryToDate?.toISOString(),
+                exitFromDate: filters.exitFromDate?.toISOString(),
+                exitToDate: filters.exitToDate?.toISOString(),
                 page: currentPage,
                 limit: rowsPerPage,
                 agencyId: user?.Agency_ID || 1,
@@ -155,6 +157,8 @@ const ManualOpens = () => {
                 exitChecked: filters.exitChecked,
                 entryFromDate: filters.entryFromDate?.toISOString(),
                 entryToDate: filters.entryToDate?.toISOString(),
+                exitFromDate: filters.exitFromDate?.toISOString(),
+                exitToDate: filters.exitToDate?.toISOString(),
                 agencyId: user?.Agency_ID || 1,
                 sortBy: sortConfig.key,
                 sortOrder: sortConfig.direction,
@@ -185,6 +189,8 @@ const ManualOpens = () => {
                 exitChecked: filters.exitChecked,
                 entryFromDate: filters.entryFromDate?.toISOString(),
                 entryToDate: filters.entryToDate?.toISOString(),
+                exitFromDate: filters.exitFromDate?.toISOString(),
+                exitToDate: filters.exitToDate?.toISOString(),
                 agencyId: user?.Agency_ID || 1,
                 sortBy: sortConfig.key,
                 sortOrder: sortConfig.direction,
@@ -224,6 +230,7 @@ const ManualOpens = () => {
                 showEntryCheckbox={true}
                 showExitCheckbox={true}
                 showOperator={false}
+                isManualOpenPage={true}
             />
 
             <div className="flex items-center w-full h-full justify-center gap-4 mt-4 mb-1 ms-2">

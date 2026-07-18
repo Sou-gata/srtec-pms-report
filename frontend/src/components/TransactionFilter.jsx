@@ -1,6 +1,12 @@
 import { useContext, useState } from "react";
 import { Timepicker } from "timepicker-ui-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "./ui/select";
 import { Input } from "./ui/input";
 import { Calendar } from "./ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
@@ -27,6 +33,8 @@ const TransactionFilter = ({
     showEntryCheckbox = true,
     showExitCheckbox = true,
     showOperator = true,
+    showManualOpenCheckbox = true,
+    isManualOpenPage = false,
 }) => {
     const { users, vehicles, gates, computers } = useContext(Context);
     const [isOpen, setIsOpen] = useState(true);
@@ -63,8 +71,8 @@ const TransactionFilter = ({
             target instanceof Element &&
             (target.closest('[class*="tp-ui"]') ||
                 target.closest('[class*="timepicker"]') ||
-                target.closest('.timepicker-ui-modal') ||
-                target.closest('.tp-ui-modal'))
+                target.closest(".timepicker-ui-modal") ||
+                target.closest(".tp-ui-modal"))
         ) {
             event.preventDefault();
         }
@@ -82,7 +90,11 @@ const TransactionFilter = ({
                         Search Filters
                     </span>
                 </div>
-                <Button variant="ghost" size="sm" className="h-6 w-6 p-0 hover:bg-transparent">
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 w-6 p-0 hover:bg-transparent"
+                >
                     {isOpen ? (
                         <ChevronUp className="h-4 w-4 text-muted-foreground" />
                     ) : (
@@ -108,16 +120,27 @@ const TransactionFilter = ({
                                                 type="checkbox"
                                                 checked={value.entryChecked}
                                                 onChange={(e) => {
-                                                    const isChecked = e.target.checked;
+                                                    const isChecked =
+                                                        e.target.checked;
                                                     onChange({
                                                         ...value,
                                                         entryChecked: isChecked,
-                                                        ...(isChecked && value.paymentType === "manual open" ? { paymentType: "" } : {})
+                                                        ...(isManualOpenPage && isChecked ? { exitChecked: false } : {}),
+                                                        ...(isChecked &&
+                                                        value.paymentType ===
+                                                            "manual open"
+                                                            ? {
+                                                                  paymentType:
+                                                                      "",
+                                                              }
+                                                            : {}),
                                                     });
                                                 }}
                                                 className="w-4 h-4 cursor-pointer accent-primary"
                                             />
-                                            <span className="text-sm font-bold text-muted-foreground uppercase tracking-wider">Entry</span>
+                                            <span className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
+                                                Entry
+                                            </span>
                                         </label>
                                     )}
                                     {showExitCheckbox && (
@@ -126,16 +149,27 @@ const TransactionFilter = ({
                                                 type="checkbox"
                                                 checked={value.exitChecked}
                                                 onChange={(e) => {
-                                                    const isChecked = e.target.checked;
+                                                    const isChecked =
+                                                        e.target.checked;
                                                     onChange({
                                                         ...value,
                                                         exitChecked: isChecked,
-                                                        ...(isChecked && value.paymentType === "manual open" ? { paymentType: "" } : {})
+                                                        ...(isManualOpenPage && isChecked ? { entryChecked: false } : {}),
+                                                        ...(isChecked &&
+                                                        value.paymentType ===
+                                                            "manual open"
+                                                            ? {
+                                                                  paymentType:
+                                                                      "",
+                                                              }
+                                                            : {}),
                                                     });
                                                 }}
                                                 className="w-4 h-4 cursor-pointer accent-primary"
                                             />
-                                            <span className="text-sm font-bold text-muted-foreground uppercase tracking-wider">Exit</span>
+                                            <span className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
+                                                Exit
+                                            </span>
                                         </label>
                                     )}
                                 </div>
@@ -151,7 +185,10 @@ const TransactionFilter = ({
                                                 <Select
                                                     value={value.entryGate}
                                                     onValueChange={(val) =>
-                                                        handleInputChange("entryGate", val)
+                                                        handleInputChange(
+                                                            "entryGate",
+                                                            val
+                                                        )
                                                     }
                                                 >
                                                     <SelectTrigger className="h-9 bg-background rounded-sm w-full max-w-full">
@@ -161,7 +198,9 @@ const TransactionFilter = ({
                                                         {gates?.map((gate) => (
                                                             <SelectItem
                                                                 className="rounded-sm"
-                                                                key={gate.Gate_ID}
+                                                                key={
+                                                                    gate.Gate_ID
+                                                                }
                                                                 value={gate.Gate_ID.toString()}
                                                             >
                                                                 {gate.Gate_Name}
@@ -180,7 +219,10 @@ const TransactionFilter = ({
                                                 <Select
                                                     value={value.exitGate}
                                                     onValueChange={(val) =>
-                                                        handleInputChange("exitGate", val)
+                                                        handleInputChange(
+                                                            "exitGate",
+                                                            val
+                                                        )
                                                     }
                                                 >
                                                     <SelectTrigger className="h-9 bg-background rounded-sm w-full max-w-full">
@@ -190,7 +232,9 @@ const TransactionFilter = ({
                                                         {gates?.map((gate) => (
                                                             <SelectItem
                                                                 className="rounded-sm"
-                                                                key={gate.Gate_ID}
+                                                                key={
+                                                                    gate.Gate_ID
+                                                                }
                                                                 value={gate.Gate_ID.toString()}
                                                             >
                                                                 {gate.Gate_Name}
@@ -211,22 +255,31 @@ const TransactionFilter = ({
                                             <Select
                                                 value={value.vehicleType}
                                                 onValueChange={(val) =>
-                                                    handleInputChange("vehicleType", val)
+                                                    handleInputChange(
+                                                        "vehicleType",
+                                                        val
+                                                    )
                                                 }
                                             >
                                                 <SelectTrigger className="h-9 bg-background rounded-sm w-full max-w-full">
                                                     <SelectValue placeholder="Select Vehicle Type" />
                                                 </SelectTrigger>
                                                 <SelectContent className="rounded-sm p-1">
-                                                    {vehicles?.map((vehicle) => (
-                                                        <SelectItem
-                                                            className="rounded-sm"
-                                                            key={vehicle.Vehicle_ID}
-                                                            value={vehicle.Vehicle_ID.toString()}
-                                                        >
-                                                            {vehicle.Vehicle_Type}
-                                                        </SelectItem>
-                                                    ))}
+                                                    {vehicles?.map(
+                                                        (vehicle) => (
+                                                            <SelectItem
+                                                                className="rounded-sm"
+                                                                key={
+                                                                    vehicle.Vehicle_ID
+                                                                }
+                                                                value={vehicle.Vehicle_ID.toString()}
+                                                            >
+                                                                {
+                                                                    vehicle.Vehicle_Type
+                                                                }
+                                                            </SelectItem>
+                                                        )
+                                                    )}
                                                 </SelectContent>
                                             </Select>
                                         </div>
@@ -240,7 +293,10 @@ const TransactionFilter = ({
                                             <Select
                                                 value={value.gate}
                                                 onValueChange={(val) =>
-                                                    handleInputChange("gate", val)
+                                                    handleInputChange(
+                                                        "gate",
+                                                        val
+                                                    )
                                                 }
                                             >
                                                 <SelectTrigger className="h-9 bg-background rounded-sm w-full max-w-full">
@@ -269,7 +325,10 @@ const TransactionFilter = ({
                                             <Select
                                                 value={value.computer}
                                                 onValueChange={(val) =>
-                                                    handleInputChange("computer", val)
+                                                    handleInputChange(
+                                                        "computer",
+                                                        val
+                                                    )
                                                 }
                                             >
                                                 <SelectTrigger className="h-9 bg-background rounded-sm w-full max-w-full">
@@ -279,7 +338,9 @@ const TransactionFilter = ({
                                                     {computers?.map((comp) => (
                                                         <SelectItem
                                                             className="rounded-sm"
-                                                            key={comp.Computer_ID}
+                                                            key={
+                                                                comp.Computer_ID
+                                                            }
                                                             value={comp.Computer_ID.toString()}
                                                         >
                                                             {comp.Computer_Code}
@@ -298,7 +359,10 @@ const TransactionFilter = ({
                                             <Select
                                                 value={value.operator}
                                                 onValueChange={(val) =>
-                                                    handleInputChange("operator", val)
+                                                    handleInputChange(
+                                                        "operator",
+                                                        val
+                                                    )
                                                 }
                                             >
                                                 <SelectTrigger className="h-9 bg-background rounded-sm w-full max-w-full">
@@ -366,17 +430,31 @@ const TransactionFilter = ({
                                                 Transaction type
                                             </label>
                                             <Select
-                                                value={value.paymentType === "manual open" ? "" : value.paymentType}
-                                                disabled={value.paymentType === "manual open"}
+                                                value={
+                                                    value.paymentType ===
+                                                    "manual open"
+                                                        ? ""
+                                                        : value.paymentType
+                                                }
+                                                disabled={
+                                                    value.paymentType ===
+                                                    "manual open"
+                                                }
                                                 onValueChange={(val) =>
-                                                    handleInputChange("paymentType", val)
+                                                    handleInputChange(
+                                                        "paymentType",
+                                                        val
+                                                    )
                                                 }
                                             >
                                                 <SelectTrigger className="h-9 bg-background rounded-sm w-full max-w-full">
                                                     <SelectValue placeholder="Select Type" />
                                                 </SelectTrigger>
                                                 <SelectContent className="rounded-sm p-1">
-                                                    <SelectItem className="rounded-sm" value="cash">
+                                                    <SelectItem
+                                                        className="rounded-sm"
+                                                        value="cash"
+                                                    >
                                                         Cash
                                                     </SelectItem>
                                                     <SelectItem
@@ -394,41 +472,51 @@ const TransactionFilter = ({
                                                 </SelectContent>
                                             </Select>
                                         </div>
-                                        <label className="flex items-center gap-2 cursor-pointer mt-1">
-                                            <input
-                                                type="checkbox"
-                                                checked={value.paymentType === "manual open"}
-                                                onChange={(e) => {
-                                                    const isChecked = e.target.checked;
-                                                    if (isChecked) {
-                                                        onChange({
-                                                            ...value,
-                                                            entryChecked: false,
-                                                            exitChecked: false,
-                                                            paymentType: "manual open"
-                                                        });
-                                                    } else {
-                                                        onChange({
-                                                            ...value,
-                                                            entryChecked: true,
-                                                            exitChecked: true,
-                                                            paymentType: ""
-                                                        });
+                                        {showManualOpenCheckbox && (
+                                            <label className="flex items-center gap-2 cursor-pointer mt-1">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={
+                                                        value.paymentType ===
+                                                        "manual open"
                                                     }
-                                                }}
-                                                className="w-4 h-4 cursor-pointer accent-primary"
-                                            />
-                                            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider select-none ml-1">
-                                                Manual Open
-                                            </span>
-                                        </label>
+                                                    onChange={(e) => {
+                                                        const isChecked =
+                                                            e.target.checked;
+                                                        if (isChecked) {
+                                                            onChange({
+                                                                ...value,
+                                                                entryChecked: false,
+                                                                exitChecked: false,
+                                                                paymentType:
+                                                                    "manual open",
+                                                            });
+                                                        } else {
+                                                            onChange({
+                                                                ...value,
+                                                                entryChecked: true,
+                                                                exitChecked: true,
+                                                                paymentType: "",
+                                                            });
+                                                        }
+                                                    }}
+                                                    className="w-4 h-4 cursor-pointer accent-primary"
+                                                />
+                                                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider select-none ml-1">
+                                                    Manual Open
+                                                </span>
+                                            </label>
+                                        )}
                                     </div>
                                 )}
-                                {(value.entryChecked || value.paymentType === "manual open") && (
+                                {(value.entryChecked ||
+                                    value.paymentType === "manual open") && (
                                     <div className="flex-1 flex flex-col gap-3">
                                         <div className="flex flex-col gap-1.5">
                                             <label className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground ml-1">
-                                                {showTransactionTypeCheckboxes ? "Entry From" : "From"}
+                                                {showTransactionTypeCheckboxes
+                                                    ? "Entry From"
+                                                    : "From"}
                                             </label>
                                             <Popover modal={false}>
                                                 <PopoverTrigger asChild>
@@ -438,24 +526,38 @@ const TransactionFilter = ({
                                                     >
                                                         <CalendarIcon className="mr-2 h-4 w-4 opacity-50 shrink-0" />
                                                         {value.entryFromDate ? (
-                                                            <span className="text-[11px] truncate">{format(value.entryFromDate, "dd/MM/yyyy HH:mm")}</span>
+                                                            <span className="text-[11px] truncate">
+                                                                {format(
+                                                                    value.entryFromDate,
+                                                                    "dd/MM/yyyy HH:mm"
+                                                                )}
+                                                            </span>
                                                         ) : (
-                                                            <span className="text-[11px] truncate">Pick a date</span>
+                                                            <span className="text-[11px] truncate">
+                                                                Pick a date
+                                                            </span>
                                                         )}
                                                     </Button>
                                                 </PopoverTrigger>
                                                 <PopoverContent
                                                     className="w-auto p-0"
                                                     align="start"
-                                                    onInteractOutside={handleInteractOutside}
+                                                    onInteractOutside={
+                                                        handleInteractOutside
+                                                    }
                                                 >
                                                     <Calendar
                                                         mode="single"
                                                         captionLayout="dropdown"
-                                                        selected={value.entryFromDate}
+                                                        selected={
+                                                            value.entryFromDate
+                                                        }
                                                         onSelect={(date) => {
                                                             if (date)
-                                                                handleDateChange("entryFromDate", date);
+                                                                handleDateChange(
+                                                                    "entryFromDate",
+                                                                    date
+                                                                );
                                                         }}
                                                         startMonth={startMonth}
                                                         endMonth={endMonth}
@@ -463,14 +565,28 @@ const TransactionFilter = ({
                                                     <div className="p-3 border-t">
                                                         <Timepicker
                                                             onConfirm={(data) =>
-                                                                handleTimeChange("entryFromDate", data)
+                                                                handleTimeChange(
+                                                                    "entryFromDate",
+                                                                    data
+                                                                )
                                                             }
                                                             options={{
-                                                                clock: { type: "12h" },
-                                                                ui: { enableSwitchIcon: true },
+                                                                clock: {
+                                                                    type: "12h",
+                                                                },
+                                                                ui: {
+                                                                    enableSwitchIcon: true,
+                                                                },
                                                             }}
                                                             className="flex h-8 w-full rounded-sm border border-input bg-background px-3 py-1 text-xs shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-                                                            value={value.entryFromDate ? format(value.entryFromDate, "hh:mm a") : ""}
+                                                            value={
+                                                                value.entryFromDate
+                                                                    ? format(
+                                                                          value.entryFromDate,
+                                                                          "hh:mm a"
+                                                                      )
+                                                                    : ""
+                                                            }
                                                             readOnly
                                                             children={undefined}
                                                         />
@@ -481,7 +597,9 @@ const TransactionFilter = ({
 
                                         <div className="flex flex-col gap-1.5">
                                             <label className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground ml-1">
-                                                {showTransactionTypeCheckboxes ? "Entry To" : "To"}
+                                                {showTransactionTypeCheckboxes
+                                                    ? "Entry To"
+                                                    : "To"}
                                             </label>
                                             <Popover modal={false}>
                                                 <PopoverTrigger asChild>
@@ -491,23 +609,38 @@ const TransactionFilter = ({
                                                     >
                                                         <CalendarIcon className="mr-2 h-4 w-4 opacity-50 shrink-0" />
                                                         {value.entryToDate ? (
-                                                            <span className="text-[11px] truncate">{format(value.entryToDate, "dd/MM/yyyy HH:mm")}</span>
+                                                            <span className="text-[11px] truncate">
+                                                                {format(
+                                                                    value.entryToDate,
+                                                                    "dd/MM/yyyy HH:mm"
+                                                                )}
+                                                            </span>
                                                         ) : (
-                                                            <span className="text-[11px] truncate">Pick a date</span>
+                                                            <span className="text-[11px] truncate">
+                                                                Pick a date
+                                                            </span>
                                                         )}
                                                     </Button>
                                                 </PopoverTrigger>
                                                 <PopoverContent
                                                     className="w-auto p-0"
                                                     align="start"
-                                                    onInteractOutside={handleInteractOutside}
+                                                    onInteractOutside={
+                                                        handleInteractOutside
+                                                    }
                                                 >
                                                     <Calendar
                                                         mode="single"
                                                         captionLayout="dropdown"
-                                                        selected={value.entryToDate}
+                                                        selected={
+                                                            value.entryToDate
+                                                        }
                                                         onSelect={(date) => {
-                                                            if (date) handleDateChange("entryToDate", date);
+                                                            if (date)
+                                                                handleDateChange(
+                                                                    "entryToDate",
+                                                                    date
+                                                                );
                                                         }}
                                                         startMonth={startMonth}
                                                         endMonth={endMonth}
@@ -515,21 +648,40 @@ const TransactionFilter = ({
                                                     <div className="p-3 border-t flex gap-2">
                                                         <Timepicker
                                                             onConfirm={(data) =>
-                                                                handleTimeChange("entryToDate", data)
+                                                                handleTimeChange(
+                                                                    "entryToDate",
+                                                                    data
+                                                                )
                                                             }
                                                             options={{
-                                                                clock: { type: "12h" },
-                                                                ui: { enableSwitchIcon: true },
+                                                                clock: {
+                                                                    type: "12h",
+                                                                },
+                                                                ui: {
+                                                                    enableSwitchIcon: true,
+                                                                },
                                                             }}
                                                             className="max-w-32 h-8 rounded-sm border border-input bg-background px-3 py-1 text-xs shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-                                                            value={value.entryToDate ? format(value.entryToDate, "hh:mm a") : ""}
+                                                            value={
+                                                                value.entryToDate
+                                                                    ? format(
+                                                                          value.entryToDate,
+                                                                          "hh:mm a"
+                                                                      )
+                                                                    : ""
+                                                            }
                                                             readOnly
                                                             children={undefined}
                                                         />
                                                         <Button
                                                             size="sm"
                                                             className="h-8 px-3 text-[10px] uppercase font-bold"
-                                                            onClick={() => handleInputChange("entryToDate", new Date())}
+                                                            onClick={() =>
+                                                                handleInputChange(
+                                                                    "entryToDate",
+                                                                    new Date()
+                                                                )
+                                                            }
                                                         >
                                                             Now
                                                         </Button>
@@ -554,23 +706,38 @@ const TransactionFilter = ({
                                                     >
                                                         <CalendarIcon className="mr-2 h-4 w-4 opacity-50 shrink-0" />
                                                         {value.exitFromDate ? (
-                                                            <span className="text-[11px] truncate">{format(value.exitFromDate, "dd/MM/yyyy HH:mm")}</span>
+                                                            <span className="text-[11px] truncate">
+                                                                {format(
+                                                                    value.exitFromDate,
+                                                                    "dd/MM/yyyy HH:mm"
+                                                                )}
+                                                            </span>
                                                         ) : (
-                                                            <span className="text-[11px] truncate">Pick a date</span>
+                                                            <span className="text-[11px] truncate">
+                                                                Pick a date
+                                                            </span>
                                                         )}
                                                     </Button>
                                                 </PopoverTrigger>
                                                 <PopoverContent
                                                     className="w-auto p-0"
                                                     align="start"
-                                                    onInteractOutside={handleInteractOutside}
+                                                    onInteractOutside={
+                                                        handleInteractOutside
+                                                    }
                                                 >
                                                     <Calendar
                                                         mode="single"
                                                         captionLayout="dropdown"
-                                                        selected={value.exitFromDate}
+                                                        selected={
+                                                            value.exitFromDate
+                                                        }
                                                         onSelect={(date) => {
-                                                            if (date) handleDateChange("exitFromDate", date);
+                                                            if (date)
+                                                                handleDateChange(
+                                                                    "exitFromDate",
+                                                                    date
+                                                                );
                                                         }}
                                                         startMonth={startMonth}
                                                         endMonth={endMonth}
@@ -578,14 +745,28 @@ const TransactionFilter = ({
                                                     <div className="p-3 border-t">
                                                         <Timepicker
                                                             onConfirm={(data) =>
-                                                                handleTimeChange("exitFromDate", data)
+                                                                handleTimeChange(
+                                                                    "exitFromDate",
+                                                                    data
+                                                                )
                                                             }
                                                             options={{
-                                                                clock: { type: "12h" },
-                                                                ui: { enableSwitchIcon: true },
+                                                                clock: {
+                                                                    type: "12h",
+                                                                },
+                                                                ui: {
+                                                                    enableSwitchIcon: true,
+                                                                },
                                                             }}
                                                             className="flex h-8 w-full rounded-sm border border-input bg-background px-3 py-1 text-xs shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-                                                            value={value.exitFromDate ? format(value.exitFromDate, "hh:mm a") : ""}
+                                                            value={
+                                                                value.exitFromDate
+                                                                    ? format(
+                                                                          value.exitFromDate,
+                                                                          "hh:mm a"
+                                                                      )
+                                                                    : ""
+                                                            }
                                                             readOnly
                                                             children={undefined}
                                                         />
@@ -606,23 +787,38 @@ const TransactionFilter = ({
                                                     >
                                                         <CalendarIcon className="mr-2 h-4 w-4 opacity-50 shrink-0" />
                                                         {value.exitToDate ? (
-                                                            <span className="text-[11px] truncate">{format(value.exitToDate, "dd/MM/yyyy HH:mm")}</span>
+                                                            <span className="text-[11px] truncate">
+                                                                {format(
+                                                                    value.exitToDate,
+                                                                    "dd/MM/yyyy HH:mm"
+                                                                )}
+                                                            </span>
                                                         ) : (
-                                                            <span className="text-[11px] truncate">Pick a date</span>
+                                                            <span className="text-[11px] truncate">
+                                                                Pick a date
+                                                            </span>
                                                         )}
                                                     </Button>
                                                 </PopoverTrigger>
                                                 <PopoverContent
                                                     className="w-auto p-0"
                                                     align="start"
-                                                    onInteractOutside={handleInteractOutside}
+                                                    onInteractOutside={
+                                                        handleInteractOutside
+                                                    }
                                                 >
                                                     <Calendar
                                                         mode="single"
                                                         captionLayout="dropdown"
-                                                        selected={value.exitToDate}
+                                                        selected={
+                                                            value.exitToDate
+                                                        }
                                                         onSelect={(date) => {
-                                                            if (date) handleDateChange("exitToDate", date);
+                                                            if (date)
+                                                                handleDateChange(
+                                                                    "exitToDate",
+                                                                    date
+                                                                );
                                                         }}
                                                         startMonth={startMonth}
                                                         endMonth={endMonth}
@@ -630,21 +826,40 @@ const TransactionFilter = ({
                                                     <div className="p-3 border-t flex gap-2">
                                                         <Timepicker
                                                             onConfirm={(data) =>
-                                                                handleTimeChange("exitToDate", data)
+                                                                handleTimeChange(
+                                                                    "exitToDate",
+                                                                    data
+                                                                )
                                                             }
                                                             options={{
-                                                                clock: { type: "12h" },
-                                                                ui: { enableSwitchIcon: true },
+                                                                clock: {
+                                                                    type: "12h",
+                                                                },
+                                                                ui: {
+                                                                    enableSwitchIcon: true,
+                                                                },
                                                             }}
                                                             className="max-w-32 h-8 rounded-sm border border-input bg-background px-3 py-1 text-xs shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-                                                            value={value.exitToDate ? format(value.exitToDate, "hh:mm a") : ""}
+                                                            value={
+                                                                value.exitToDate
+                                                                    ? format(
+                                                                          value.exitToDate,
+                                                                          "hh:mm a"
+                                                                      )
+                                                                    : ""
+                                                            }
                                                             readOnly
                                                             children={undefined}
                                                         />
                                                         <Button
                                                             size="sm"
                                                             className="h-8 px-3 text-[10px] uppercase font-bold"
-                                                            onClick={() => handleInputChange("exitToDate", new Date())}
+                                                            onClick={() =>
+                                                                handleInputChange(
+                                                                    "exitToDate",
+                                                                    new Date()
+                                                                )
+                                                            }
                                                         >
                                                             Now
                                                         </Button>

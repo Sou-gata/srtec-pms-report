@@ -48,60 +48,61 @@ const getTransactionReport = asyncHandler(
         const request = pool.request();
 
         let query = `
-        SELECT 
-            a.[SrNo],
-            a.[SQL_DTM],
-            a.[Agency_ID],
-            a.[Transaction_ID],
-            a.[Direction],
-            a.[Vehicle_ID],
-            b.[Vehicle_CODE],
-            b.[Vehicle_TYPE],
-            eg.[Gate_Code] AS Entry_Gate_Code,
-            eg.[Gate_Name] AS Entry_Gate_Name,
-            xg.[Gate_Code] AS Exit_Gate_Code,
-            xg.[Gate_Name] AS Exit_Gate_Name,
-            a.[Vehicle_No],
-            a.[Mobile_No],
-            a.[Transporter_Name],
-            a.[Card_SN],
-            a.[Entry_Gate_ID],
-            a.[Entry_Gate_UID],
-            a.[Entry_Gate_DTM],
-            a.[Exit_Gate_ID],
-            a.[Exit_Gate_UID],
-            a.[Exit_Gate_DTM],
-            a.[Parking_Time],
-            a.[Parking_Amount],
-            a.[Night_Count],
-            a.[Night_Amount],
-            a.[C_GST_Amount],
-            a.[S_GST_Amount],
-            a.[Round_Off],
-            a.[Total_Amount],
-            ${process.env.TRANSACTION_TYPE !== "false" ? "a.[Transaction_Type]" : "NULL AS [Transaction_Type]"},
-            a.[Remark],
-            u.[User_ID],
-            u.[User_Name],
-            u.[User_LoginID],
-            ut.[User_Rights]
-        FROM [Data_Transaction] a
-        LEFT JOIN [Master_Vehicle] b ON a.Vehicle_ID = b.Vehicle_ID AND a.Agency_ID = b.Agency_ID
-        LEFT JOIN [Master_Gate] eg ON a.Entry_Gate_ID = eg.Gate_ID AND a.Agency_ID = eg.Agency_ID
-        LEFT JOIN [Master_Gate] xg ON a.Exit_Gate_ID = xg.Gate_ID AND a.Agency_ID = xg.Agency_ID
-        LEFT JOIN [Master_User] u ON a.Entry_Gate_UID = u.User_ID AND a.Agency_ID = u.Agency_ID
-        LEFT JOIN [Master_User_Type] ut ON u.User_Type = ut.User_Type
-        WHERE a.Agency_ID = @agencyId
-        AND a.[Vehicle_No] != '--'
-    `;
+            SELECT 
+                a.[SrNo],
+                a.[SQL_DTM],
+                a.[Agency_ID],
+                a.[Transaction_ID],
+                a.[Direction],
+                a.[Vehicle_ID],
+                b.[Vehicle_CODE],
+                b.[Vehicle_TYPE],
+                eg.[Gate_Code] AS Entry_Gate_Code,
+                eg.[Gate_Name] AS Entry_Gate_Name,
+                xg.[Gate_Code] AS Exit_Gate_Code,
+                xg.[Gate_Name] AS Exit_Gate_Name,
+                a.[Vehicle_No],
+                a.[Mobile_No],
+                a.[Transporter_Name],
+                a.[Card_SN],
+                a.[Entry_Gate_ID],
+                a.[Entry_Gate_UID],
+                a.[Entry_Gate_DTM],
+                a.[Exit_Gate_ID],
+                a.[Exit_Gate_UID],
+                a.[Exit_Gate_DTM],
+                a.[Parking_Time],
+                a.[Parking_Amount],
+                a.[Night_Count],
+                a.[Night_Amount],
+                a.[C_GST_Amount],
+                a.[S_GST_Amount],
+                a.[Round_Off],
+                a.[Total_Amount],
+                ${process.env.TRANSACTION_TYPE !== "false" ? "a.[Transaction_Type]" : "NULL AS [Transaction_Type]"},
+                a.[Remark],
+                a.[Remarks] AS [Comment],
+                u.[User_ID],
+                u.[User_Name],
+                u.[User_LoginID],
+                ut.[User_Rights]
+            FROM [Data_Transaction] a
+            LEFT JOIN [Master_Vehicle] b ON a.Vehicle_ID = b.Vehicle_ID AND a.Agency_ID = b.Agency_ID
+            LEFT JOIN [Master_Gate] eg ON a.Entry_Gate_ID = eg.Gate_ID AND a.Agency_ID = eg.Agency_ID
+            LEFT JOIN [Master_Gate] xg ON a.Exit_Gate_ID = xg.Gate_ID AND a.Agency_ID = xg.Agency_ID
+            LEFT JOIN [Master_User] u ON a.Entry_Gate_UID = u.User_ID AND a.Agency_ID = u.Agency_ID
+            LEFT JOIN [Master_User_Type] ut ON u.User_Type = ut.User_Type
+            WHERE a.Agency_ID = @agencyId
+            AND a.[Vehicle_No] != '--'
+        `;
 
         let countQuery = `
-        SELECT COUNT(*) as total, ISNULL(SUM(a.Total_Amount), 0) as totalAmountSum
-        FROM [Data_Transaction] a
-        LEFT JOIN [Master_User] u ON a.Entry_Gate_UID = u.User_ID AND a.Agency_ID = u.Agency_ID
-        LEFT JOIN [Master_User_Type] ut ON u.User_Type = ut.User_Type
-        WHERE a.Agency_ID = @agencyId
-    `;
+            SELECT COUNT(*) as total, ISNULL(SUM(a.Total_Amount), 0) as totalAmountSum
+            FROM [Data_Transaction] a
+            LEFT JOIN [Master_User] u ON a.Entry_Gate_UID = u.User_ID AND a.Agency_ID = u.Agency_ID
+            LEFT JOIN [Master_User_Type] ut ON u.User_Type = ut.User_Type
+            WHERE a.Agency_ID = @agencyId
+            `;
 
         request.input("agencyId", agencyId);
 
@@ -331,6 +332,7 @@ const getVehicleInfoReport = asyncHandler(
             a.[Total_Amount],
             ${process.env.TRANSACTION_TYPE !== "false" ? "a.[Transaction_Type]" : "NULL AS [Transaction_Type]"},
             a.[Remark],
+            a.[Remarks] AS [Comment],
             u.[User_ID],
             u.[User_Name],
             u.[User_LoginID],
@@ -1762,6 +1764,8 @@ const getManualOpenReport = asyncHandler(
             exitChecked,
             entryFromDate: rawEntryFromDate,
             entryToDate: rawEntryToDate,
+            exitFromDate: rawExitFromDate,
+            exitToDate: rawExitToDate,
             entryGate,
             exitGate,
             page = 1,
@@ -1780,9 +1784,21 @@ const getManualOpenReport = asyncHandler(
         const entryToDate = helperFunctions.parseToLocalSQLDate(
             rawEntryToDate as string
         );
+        const exitFromDate = helperFunctions.parseToLocalSQLDate(
+            rawExitFromDate as string
+        );
+        const exitToDate = helperFunctions.parseToLocalSQLDate(
+            rawExitToDate as string
+        );
 
         const pool = await poolPromise;
         const request = pool.request();
+        const countRequest = pool.request();
+
+        const addInput = (name: string, value: any) => {
+            request.input(name, value);
+            countRequest.input(name, value);
+        };
 
         let filterClause = `
             WHERE a.Agency_ID = @agencyId
@@ -1790,65 +1806,67 @@ const getManualOpenReport = asyncHandler(
               AND a.Transaction_Type = 'manual open'
         `;
 
-        request.input("agencyId", agencyId);
+        addInput("agencyId", agencyId);
 
-        if (isEntry && !isExit) {
-            filterClause += ` AND a.Direction = 0`;
-        } else if (isExit && !isEntry) {
+        if (isEntry) {
+            filterClause += ` AND a.Direction = 0 AND a.Exit_Gate_DTM IS NULL`;
+            if (entryFromDate) {
+                filterClause += ` AND a.Entry_Gate_DTM >= @entryFromDate`;
+                addInput("entryFromDate", entryFromDate);
+            }
+            if (entryToDate) {
+                filterClause += ` AND a.Entry_Gate_DTM <= @entryToDate`;
+                addInput("entryToDate", entryToDate);
+            }
+        } else if (isExit) {
             filterClause += ` AND a.Direction = 1`;
-        }
-
-        if (entryFromDate) {
-            filterClause += ` AND (CASE WHEN a.Direction = 1 THEN a.Exit_Gate_DTM ELSE a.Entry_Gate_DTM END) >= @entryFromDate`;
-            request.input("entryFromDate", entryFromDate);
-        }
-        if (entryToDate) {
-            filterClause += ` AND (CASE WHEN a.Direction = 1 THEN a.Exit_Gate_DTM ELSE a.Entry_Gate_DTM END) <= @entryToDate`;
-            request.input("entryToDate", entryToDate);
+            if (exitFromDate) {
+                filterClause += ` AND a.Exit_Gate_DTM >= @exitFromDate`;
+                addInput("exitFromDate", exitFromDate);
+            }
+            if (exitToDate) {
+                filterClause += ` AND a.Exit_Gate_DTM <= @exitToDate`;
+                addInput("exitToDate", exitToDate);
+            }
         }
 
         if (entryGate) {
             filterClause += ` AND a.Entry_Gate_ID = @entryGate`;
-            request.input("entryGate", entryGate);
+            addInput("entryGate", entryGate);
         }
 
         if (exitGate) {
             filterClause += ` AND a.Exit_Gate_ID = @exitGate`;
-            request.input("exitGate", exitGate);
+            addInput("exitGate", exitGate);
         }
 
         let query = `
-        SELECT 
-            a.[SrNo],
-            a.[SQL_DTM],
-            a.[Agency_ID],
-            a.[Transaction_ID],
-            a.[Direction],
-            a.[Vehicle_ID],
-            a.[Vehicle_No],
-            a.[Mobile_No],
-            a.[Card_SN],
-            a.[Entry_Gate_ID],
-            a.[Entry_Gate_UID],
-            a.[Entry_Gate_DTM],
-            a.[Exit_Gate_ID],
-            a.[Exit_Gate_UID],
-            a.[Exit_Gate_DTM],
-            a.[Parking_Time],
-            a.[Parking_Amount],
-            a.[Total_Amount],
-            a.[Transaction_Type],
-            a.[Remark],
-            eu.[User_Name] AS Entry_User,
-            xu.[User_Name] AS Exit_User,
-            eg.[Gate_Name] AS Entry_Gate_Name,
-            xg.[Gate_Name] AS Exit_Gate_Name
-        FROM [Data_Transaction] a
-        LEFT JOIN [Master_Gate] eg ON a.Entry_Gate_ID = eg.Gate_ID AND a.Agency_ID = eg.Agency_ID
-        LEFT JOIN [Master_Gate] xg ON a.Exit_Gate_ID = xg.Gate_ID AND a.Agency_ID = xg.Agency_ID
-        LEFT JOIN [Master_User] eu ON a.Entry_Gate_UID = eu.User_ID AND a.Agency_ID = eu.Agency_ID
-        LEFT JOIN [Master_User] xu ON a.Exit_Gate_UID = xu.User_ID AND a.Agency_ID = xu.Agency_ID
-        ${filterClause}
+            SELECT 
+                a.[SrNo],
+                a.[SQL_DTM],
+                a.[Agency_ID],
+                a.[Transaction_ID],
+                a.[Direction],
+                a.[Entry_Gate_ID],
+                a.[Entry_Gate_UID],
+                a.[Entry_Gate_DTM],
+                a.[Exit_Gate_ID],
+                a.[Exit_Gate_UID],
+                a.[Exit_Gate_DTM],
+                a.[Parking_Time],
+                a.[Parking_Amount],
+                a.[Total_Amount],
+                a.[Transaction_Type],
+                eu.[User_Name] AS Entry_User,
+                xu.[User_Name] AS Exit_User,
+                eg.[Gate_Name] AS Entry_Gate_Name,
+                xg.[Gate_Name] AS Exit_Gate_Name
+            FROM [Data_Transaction] a
+            LEFT JOIN [Master_Gate] eg ON a.Entry_Gate_ID = eg.Gate_ID AND a.Agency_ID = eg.Agency_ID
+            LEFT JOIN [Master_Gate] xg ON a.Exit_Gate_ID = xg.Gate_ID AND a.Agency_ID = xg.Agency_ID
+            LEFT JOIN [Master_User] eu ON a.Entry_Gate_UID = eu.User_ID AND a.Agency_ID = eu.Agency_ID
+            LEFT JOIN [Master_User] xu ON a.Exit_Gate_UID = xu.User_ID AND a.Agency_ID = xu.Agency_ID
+            ${filterClause}
         `;
 
         let countQuery = `
@@ -1876,13 +1894,6 @@ const getManualOpenReport = asyncHandler(
 
         request.input("offset", offset);
         request.input("limit", limitNum);
-
-        const countRequest = pool.request();
-        countRequest.input("agencyId", agencyId);
-        if (entryFromDate) countRequest.input("entryFromDate", entryFromDate);
-        if (entryToDate) countRequest.input("entryToDate", entryToDate);
-        if (entryGate) countRequest.input("entryGate", entryGate);
-        if (exitGate) countRequest.input("exitGate", exitGate);
 
         const [dataResult, countResult] = await Promise.all([
             request.query(query),

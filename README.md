@@ -8,19 +8,19 @@ A professional, full-stack Parking Management System (PMS) reporting application
 
 - **Interactive Dashboard**: Real-time stats and visualizations of parking collections, vehicle entries, and gate activities.
 - **Advanced Reports Suite**:
-  - **Transaction Details**: In-depth logging and tracking of vehicle entries/exits.
-  - **Transaction Info**: Summarized transaction metadata.
-  - **Vehicle Info**: Detailed search and logs for specific vehicles.
-  - **Gate Wise Collection**: Detailed collection metrics grouped by operational gates.
-  - **Gate Wise Summary**: High-level financial summaries for executive review.
+    - **Transaction Details**: In-depth logging and tracking of vehicle entries/exits.
+    - **Transaction Info**: Summarized transaction metadata.
+    - **Vehicle Info**: Detailed search and logs for specific vehicles.
+    - **Gate Wise Collection**: Detailed collection metrics grouped by operational gates.
+    - **Gate Wise Summary**: High-level financial summaries for executive review.
 - **Audit & Status Logs**:
-  - **Equipment Status**: Real-time status tracking for lane computers and gates.
-  - **Login/Logout Details**: Track gate users and computer users session histories.
+    - **Equipment Status**: Real-time status tracking for lane computers and gates.
+    - **Login/Logout Details**: Track gate users and computer users session histories.
 - **Premium UX/UI**:
-  - **Dark Mode Support**: Seamless transition between light and dark modes with a polished OKLCH-based theme.
-  - **Elegant Custom Scrollbars**: Modern, high-performance scrollbars styled dynamically based on the current theme.
-  - **Responsive Sidebar**: Collapsible, responsive multi-level side navigation optimized for mobile and desktop screens.
-  - **Micro-Animations**: Fluid transitions powered by Framer Motion.
+    - **Dark Mode Support**: Seamless transition between light and dark modes with a polished OKLCH-based theme.
+    - **Elegant Custom Scrollbars**: Modern, high-performance scrollbars styled dynamically based on the current theme.
+    - **Responsive Sidebar**: Collapsible, responsive multi-level side navigation optimized for mobile and desktop screens.
+    - **Micro-Animations**: Fluid transitions powered by Framer Motion.
 - **Multi-Format Exports**: One-click downloads for **CSV**, **Excel**, and professional **PDF** reports (rendered via Puppeteer server-side templates).
 - **Secure Authentication**: JWT-based secure session management and role-based client routing.
 
@@ -112,23 +112,25 @@ The `uuid_agent` is a lightweight utility service written in Go. It runs as an i
 ### Installation
 
 1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/Sou-gata/srtec-pms-report.git
-   cd srtec-pms-report
-   ```
+
+    ```bash
+    git clone https://github.com/Sou-gata/srtec-pms-report.git
+    cd srtec-pms-report
+    ```
 
 2. **Install project dependencies**:
    You can install dependencies for all workspace components from the root directory:
-   ```bash
-   # Install root orchestration tools
-   yarn install # or npm install
 
-   # Install frontend dependencies
-   cd frontend && yarn install # or npm install
+    ```bash
+    # Install root orchestration tools
+    yarn install # or npm install
 
-   # Install backend dependencies
-   cd ../backend && yarn install # or npm install
-   ```
+    # Install frontend dependencies
+    cd frontend && yarn install # or npm install
+
+    # Install backend dependencies
+    cd ../backend && yarn install # or npm install
+    ```
 
 ### Configuration
 
@@ -164,25 +166,28 @@ The project provides a complete automated pipeline for production packaging on W
 
 1. **Build the Application**:
    Double-click or run the `build.bat` script in the root directory:
-   ```bash
-   .\build.bat
-   ```
 
-   The script will automatically:
-   - Clean previous production structures.
-   - Bundle the frontend using Vite.
-   - Compile the backend into a optimized, single-file bundle using Webpack.
-   - Copy EJS templates and public resources to the `dist` folder.
-   - Install production-only backend packages.
-   - Generate a convenient `start.bat` launch script inside the `dist` folder.
+    ```bash
+    .\build.bat
+    ```
+
+    The script will automatically:
+    - Clean previous production structures.
+    - Bundle the frontend using Vite.
+    - Compile the backend into a optimized, single-file bundle using Webpack.
+    - Copy EJS templates and public resources to the `dist` folder.
+    - Install production-only backend packages.
+    - Generate a convenient `start.bat` launch script inside the `dist` folder.
 
 2. **Run the Production Server**:
    Navigate to the generated `dist/` directory and execute `start.bat`:
-   ```bash
-   cd dist
-   .\start.bat
-   ```
+    ```bash
+    cd dist
+    .\start.bat
+    ```
 
 ---
 
-Developed with ❤️ for **SRTEC Automation**.
+Developed with ❤️ for **SRTEC Automation**
+
+Developed by **[Sougata Talukdar](https://github.com/Sou-gata)**

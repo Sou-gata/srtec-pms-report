@@ -1,3 +1,4 @@
+const os = require("os");
 function formatDate(dateString: string | Date | any): string {
     if (!dateString) return "";
     const d = new Date(dateString);
@@ -39,7 +40,10 @@ function parseToLocalSQLDate(isoString: string | any): Date | null {
     return d;
 }
 
-function subtractTime(sqlDate: string | undefined | null, timeToSubtract: string | undefined | null): string {
+function subtractTime(
+    sqlDate: string | undefined | null,
+    timeToSubtract: string | undefined | null
+): string {
     if (!sqlDate || !timeToSubtract) return "";
     const parts = sqlDate.trim().split(/[\s-:]+/);
     const yyyy = parseInt(parts[0] || "", 10);
@@ -68,12 +72,26 @@ function subtractTime(sqlDate: string | undefined | null, timeToSubtract: string
     return `${outY}-${outM}-${outD} ${outH}:${outMin}:${outSec}`;
 }
 
+function getLocalIPv4(): string {
+    const interfaces = os.networkInterfaces();
+    for (const interfaceName in interfaces) {
+        const networkInterface = interfaces[interfaceName];
+        for (const net of networkInterface) {
+            if (net.family === "IPv4" && !net.internal) {
+                return net.address;
+            }
+        }
+    }
+    return "No local IPv4 address found";
+}
+
 const helperFunctions = {
     formatDate,
     formatDateTime,
     getcurrentTimeStamp,
     parseToLocalSQLDate,
     subtractTime,
+    getLocalIPv4,
 };
 
 export default helperFunctions;
